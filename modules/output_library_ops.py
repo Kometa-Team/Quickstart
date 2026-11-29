@@ -62,48 +62,125 @@ def _parse_json_list(raw_value, context_label):
     return parsed if isinstance(parsed, list) else None
 
 
+# Kometa reads ``managed`` and ``configured`` as three states: true, false,
+# or unset (no filter). The UI stores the dropdown value, which maps
+# to Kometa as: "" -> unset, first word -> true, second word -> false.
+_DELETE_COLLECTIONS_MATCH_FIELDS = {
+    "configured": ("delete_collections_configured", "configured", "unconfigured"),
+    "managed": ("delete_collections_managed", "managed", "unmanaged"),
+}
+
+# The "Enable Delete Collections" toggle placed first in the section.
+_DELETE_COLLECTIONS_ENABLED_KEY = "delete_collections_enabled"
+_DELETE_COLLECTIONS_ENABLED_WORD = "enabled"
+
+
+def _parse_delete_collections_less(raw_less):
+    if raw_less in _EMPTY_OVERRIDE_VALUES:
+        return None
+    try:
+        return int(raw_less)
+    except Exception:
+        helpers.ts_log(f"Skipping invalid delete_collections_less value: {raw_less}", level="DEBUG")
+        return None
+
+
+def _delete_collections_legacy_enabled(get_value):
+    """Whether an older record (saved before the enable toggle) wrote the operation.
+
+    The old builder wrote ``delete_collections`` when a match switch or
+    the ignore switch was on, or ``less`` held a valid number.
+    """
+    return (
+        any(_coerce_bool(get_value(key)) is True for key, _, _ in _DELETE_COLLECTIONS_MATCH_FIELDS.values())
+        or _coerce_bool(get_value("delete_collections_ignore_empty_smart_collections")) is True
+        or _parse_delete_collections_less(get_value("delete_collections_less")) is not None
+    )
+
+
+def resolve_delete_collections_matches(get_value):
+    """Return the form values for Delete Collections.
+
+    ``get_value(suffix)`` returns the raw stored attribute for a field
+    suffix such as ``delete_collections_managed``. The result has an
+    ``enabled`` key ("" for off, "enabled" for on) and one key per match
+    dropdown ("" or a match word).
+
+    New saves and imports always store the enable toggle (``True`` /
+    ``False``, or "true" / "false" from the form) and both match
+    dropdowns. A record without the toggle value is older:
+
+    * Enabled: when the old builder wrote the operation (see
+      :func:`_delete_collections_legacy_enabled`).
+    * Match fields: older saves stored switches (``True`` when on,
+      ``False`` from the hidden input when off), and older imports stored
+      only the keys present in the YAML, so a field can be missing. The
+      old builder wrote anything other than ``True`` as false. So
+      ``True`` -> true; any other value -> false when the operation was
+      written, otherwise unset.
+    """
+    legacy_enabled = _delete_collections_legacy_enabled(get_value)
+
+    toggle_value = _coerce_bool(get_value(_DELETE_COLLECTIONS_ENABLED_KEY))
+    enabled = legacy_enabled if toggle_value is None else toggle_value
+    result = {"enabled": _DELETE_COLLECTIONS_ENABLED_WORD if enabled else ""}
+
+    for field, (key, true_word, false_word) in _DELETE_COLLECTIONS_MATCH_FIELDS.items():
+        raw = get_value(key)
+        word = raw.strip().lower() if isinstance(raw, str) else None
+        if word in ("", true_word, false_word):
+            result[field] = word
+        elif _coerce_bool(raw) is True:
+            result[field] = true_word
+        elif legacy_enabled:
+            result[field] = false_word
+        else:
+            result[field] = ""
+    return result
+
+
+def delete_collections_match_values(libraries_data, library_id):
+    """Jinja helper: the dropdown values for one library's attribute form."""
+    data = libraries_data if isinstance(libraries_data, dict) else {}
+    return resolve_delete_collections_matches(lambda suffix: data.get(f"{library_id}-attribute_{suffix}"))
+
+
 def build_delete_collections_operation(attr_group, library_type, lib_id):
     """Return the ``delete_collections`` operations dict, or an empty dict.
 
-    Reads four attribute inputs off ``attr_group``:
+    Reads five attribute inputs off ``attr_group``:
 
-    * ``delete_collections_configured`` -- bool
-    * ``delete_collections_managed`` -- bool
+    * ``delete_collections_enabled`` -- bool (the enable toggle)
+    * ``delete_collections_configured`` -- "", "configured" or "unconfigured"
+    * ``delete_collections_managed`` -- "", "managed" or "unmanaged"
     * ``delete_collections_ignore_empty_smart_collections`` -- bool
     * ``delete_collections_less`` -- int (or empty)
 
-    Returns an empty dict when none of the four are actually set --
-    callers should treat that as "don't emit a delete_collections
-    block".  When at least one input is set, returns a dict shaped
-    like the Kometa ``operations.delete_collections`` schema:
+    (See :func:`resolve_delete_collections_matches` for older saves.)
+
+    Returns an empty dict when the toggle is off, or on with nothing
+    set -- callers should treat that as "don't emit a
+    delete_collections block".  Otherwise returns a dict shaped like
+    the Kometa ``operations.delete_collections`` schema:
 
         {
-            "configured": bool,
-            "managed": bool,
+            "configured": bool,                       # unless "not set"
+            "managed": bool,                          # unless "not set"
             "less": int,                              # if provided
             "ignore_empty_smart_collections": True,   # if enabled
         }
     """
-    configured_value = _coerce_bool(attr_group.get(_attr_key(library_type, lib_id, "delete_collections_configured")))
-    managed_value = _coerce_bool(attr_group.get(_attr_key(library_type, lib_id, "delete_collections_managed")))
-    ignore_value = _coerce_bool(attr_group.get(_attr_key(library_type, lib_id, "delete_collections_ignore_empty_smart_collections")))
-
-    less_value = None
-    raw_less = attr_group.get(_attr_key(library_type, lib_id, "delete_collections_less"))
-    if raw_less not in _EMPTY_OVERRIDE_VALUES:
-        try:
-            less_value = int(raw_less)
-        except Exception:
-            helpers.ts_log(f"Skipping invalid delete_collections_less value: {raw_less}", level="DEBUG")
-
-    enabled = configured_value is True or managed_value is True or ignore_value is True or less_value is not None
-    if not enabled:
+    values = resolve_delete_collections_matches(lambda suffix: attr_group.get(_attr_key(library_type, lib_id, suffix)))
+    if values["enabled"] != _DELETE_COLLECTIONS_ENABLED_WORD:
         return {}
 
-    result = {
-        "configured": configured_value if configured_value is not None else False,
-        "managed": managed_value if managed_value is not None else False,
-    }
+    ignore_value = _coerce_bool(attr_group.get(_attr_key(library_type, lib_id, "delete_collections_ignore_empty_smart_collections")))
+    less_value = _parse_delete_collections_less(attr_group.get(_attr_key(library_type, lib_id, "delete_collections_less")))
+
+    result = {}
+    for field, (_, true_word, _) in _DELETE_COLLECTIONS_MATCH_FIELDS.items():
+        if values[field]:
+            result[field] = values[field] == true_word
     if less_value is not None:
         result["less"] = less_value
     if ignore_value is True:

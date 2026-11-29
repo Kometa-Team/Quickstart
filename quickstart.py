@@ -66,6 +66,7 @@ from werkzeug.datastructures import MultiDict
 from werkzeug.wrappers import Request
 from flask_session import Session
 from modules import validations, output, persistence, helpers, database, logscan, path_validation, url_validation, library_scheduling
+from modules import output_library_ops
 from modules.kometa_integrity import current_integrity, format_integrity, integrity_comments
 from modules import importer  # noqa: F401 (load-bearing: tests do monkeypatch.setattr(qs_module.importer, ...))
 from modules.dependency_reasons import (  # noqa: F401 (re-exports for tests/legacy in-module callers)
@@ -1183,6 +1184,7 @@ def _load_playlist_default_entries():
 
 
 app.jinja_env.globals.update(normalize_auto_sort_hubs=_normalize_auto_sort_hubs_value, auto_sort_hubs_values=SETTINGS_AUTO_SORT_HUBS_VALUES)
+app.jinja_env.globals["delete_collections_match_values"] = output_library_ops.delete_collections_match_values
 
 
 @app.context_processor
