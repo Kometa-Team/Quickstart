@@ -200,10 +200,10 @@ def test_build_libraries_section_emits_mass_metadata_update(app):
     assert mass_metadata["collections"] == {"mode": "hide"}
     assert mass_metadata["labels"] == "mild"
     assert mass_metadata["ratings"]["audience"] == "tmdb"
-    assert mass_metadata["poster"] == {"ignore_locked": True, "source": "trakt"}
-    assert mass_metadata["logo"] == {"source": "tvdb"}
-    assert mass_metadata["square_art"] == {"source": "tvdb"}
-    assert mass_metadata["backup"] == {"path": "config/Movies_Backup.yml", "exclude": ["title"]}
+    assert mass_metadata["poster"] == {"ignore_locked": True, "ignore_overlays": False, "source": "trakt"}
+    assert mass_metadata["logo"] == {"ignore_locked": False, "ignore_overlays": False, "source": "tvdb"}
+    assert mass_metadata["square_art"] == {"ignore_locked": False, "ignore_overlays": False, "source": "tvdb"}
+    assert mass_metadata["backup"] == {"path": "config/Movies_Backup.yml", "exclude": ["title"], "sync_tags": False, "add_blank_entries": False}
     assert "mass_genre_update" not in operations
     assert "mass_content_rating_update" not in operations
     assert "metadata_backup" not in operations

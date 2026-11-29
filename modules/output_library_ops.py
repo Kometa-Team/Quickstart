@@ -81,8 +81,12 @@ def build_delete_collections_operation(attr_group, library_type, lib_id):
             "configured": bool,
             "managed": bool,
             "less": int,                              # if provided
-            "ignore_empty_smart_collections": True,   # if enabled
+            "ignore_empty_smart_collections": bool,
         }
+
+    ``ignore_empty_smart_collections`` is always written: Kometa
+    defaults it to true, so an unchecked toggle that is left out would
+    turn it on.
     """
     configured_value = _coerce_bool(attr_group.get(_attr_key(library_type, lib_id, "delete_collections_configured")))
     managed_value = _coerce_bool(attr_group.get(_attr_key(library_type, lib_id, "delete_collections_managed")))
@@ -106,8 +110,7 @@ def build_delete_collections_operation(attr_group, library_type, lib_id):
     }
     if less_value is not None:
         result["less"] = less_value
-    if ignore_value is True:
-        result["ignore_empty_smart_collections"] = True
+    result["ignore_empty_smart_collections"] = ignore_value is True
     return result
 
 
@@ -171,23 +174,35 @@ _MASS_SQUARE_ART_UPDATE_KEYS = ("ignore_locked", "ignore_overlays", "source")
 # only string placeholders.
 _MASS_MEDIA_EMPTY_VALUES = frozenset({None, False, ""})
 
+# Subfields that only exist on show libraries (the UI shows them for shows only).
+_SHOW_ONLY_MASS_MEDIA_KEYS = frozenset({"seasons", "episodes"})
+
 
 def _build_mass_media_update_operation(attr_group, library_type, lib_id, media_kind, keys):
-    """Shared builder for the two mass_<media>_update operations.
+    """Shared builder for the mass_<media>_update operations.
 
-    ``media_kind`` is ``"poster"`` or ``"background"`` -- used to compose
-    the ``mass_<media>_<key>`` attribute lookup keys.  ``keys`` is the
-    tuple of subfields to check (see ``_MASS_POSTER_UPDATE_KEYS`` /
-    ``_MASS_BACKGROUND_UPDATE_KEYS``).
+    ``media_kind`` is ``"poster"``, ``"background"``, ``"logo"`` or
+    ``"square_art"`` -- used to compose the ``mass_<media>_<key>``
+    attribute lookup keys.  ``keys`` is the tuple of subfields to check
+    (see ``_MASS_POSTER_UPDATE_KEYS`` and the other key tuples).
 
-    Returns a dict of the subfields whose value is non-empty, or an
-    empty dict when the whole operation should be skipped.
+    Returns an empty dict when no subfield is set.  Otherwise every
+    boolean subfield the library type shows is written as ``True`` or
+    ``False``: Kometa defaults ``seasons`` and ``episodes`` to true, so
+    an unchecked toggle that is left out would turn those updates on.
     """
+    keys = tuple(key for key in keys if library_type == "sho" or key not in _SHOW_ONLY_MASS_MEDIA_KEYS)
+    values = {key: attr_group.get(_attr_key(library_type, lib_id, f"mass_{media_kind}_{key}")) for key in keys}
+    if all(value in _MASS_MEDIA_EMPTY_VALUES for value in values.values()):
+        return {}
+
     result = {}
-    for key in keys:
-        val = attr_group.get(_attr_key(library_type, lib_id, f"mass_{media_kind}_{key}"))
-        if val not in _MASS_MEDIA_EMPTY_VALUES:
-            result[key] = val
+    for key, value in values.items():
+        if key == "source":
+            if value not in _MASS_MEDIA_EMPTY_VALUES:
+                result[key] = value
+        else:
+            result[key] = _coerce_bool(value) is True
     return result
 
 
@@ -259,11 +274,14 @@ def build_metadata_backup_operation(attr_group, library_type, lib_id):
     * ``metadata_backup_path`` -- filesystem path (string).
     * ``metadata_backup_exclude`` -- JSON list; only included when it
       parses to a non-empty list.
-    * ``sync_tags`` -- included only when literally ``True``.
-    * ``add_blank_entries`` -- included only when literally ``True``.
+    * ``sync_tags`` -- bool.
+    * ``add_blank_entries`` -- bool.
 
     Returns an empty dict when none of the four are set; callers
     should treat that as 'don't emit a metadata_backup block'.
+    Otherwise both toggles are written as ``True`` or ``False``:
+    Kometa defaults ``add_blank_entries`` to true, so an unchecked
+    toggle that is left out would turn it on.
     """
     result = {}
 
@@ -281,10 +299,9 @@ def build_metadata_backup_operation(attr_group, library_type, lib_id):
         if isinstance(parsed, list) and parsed:  # non-empty list only
             result["exclude"] = parsed
 
-    if attr_group.get(_attr_key(library_type, lib_id, "sync_tags")) is True:
-        result["sync_tags"] = True
-    if attr_group.get(_attr_key(library_type, lib_id, "add_blank_entries")) is True:
-        result["add_blank_entries"] = True
+    toggles = {key: _coerce_bool(attr_group.get(_attr_key(library_type, lib_id, key))) is True for key in ("sync_tags", "add_blank_entries")}
+    if result or any(toggles.values()):
+        result.update(toggles)
 
     return result
 
