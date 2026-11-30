@@ -357,11 +357,8 @@ def handle_delete_collections_operation(
         imported_any = True
 
     if imported_any:
-        # A match field absent from the YAML means "not set". Store it
-        # as "" so it is not read as an older record's missing (false) value.
-        for key in _DELETE_COLLECTIONS_MATCH_WORDS:
-            libraries_data.setdefault(f"{lib_id}-attribute_{mapping[key]}", "")
         # The YAML has the operation, so the "Enable Delete Collections" toggle is on.
+        # Storing the toggle also marks a match field absent from the YAML as "Not set".
         libraries_data[f"{lib_id}-attribute_delete_collections_enabled"] = True
         report.add("imported", f"libraries.{lib_name}.operations.{op_key}")
     else:

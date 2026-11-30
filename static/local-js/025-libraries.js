@@ -7249,6 +7249,9 @@ function isUncheckedTemplateParentToggle (field) {
 
 function shouldOmitDefaultFieldFromLibraryPayload (field) {
   if (!field || !field.dataset || field.dataset.default === undefined) return false
+  // A saved enable toggle tells new records from older ones, so "off" must be
+  // saved too. Without it, an older record's filters would turn the section on.
+  if (field.dataset.sectionEnableToggle !== undefined) return false
   if (/-(?:collection_files|metadata_files|overlay_files)$/.test(String(field.name || ''))) return false
   if (/-template_overlay_runtimes\[text\]$/.test(String(field.name || '')) && String(field.value ?? '') === '') return false
   // These UI defaults differ from Kometa's disabled defaults; save each slot

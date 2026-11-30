@@ -1,4 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest'
+import { readFileSync } from 'node:fs'
+import { resolve } from 'node:path'
 import { initSectionEnable } from '../../static/local-js/modules/sectionEnable.js'
 
 function mount ({ enabled = false, managed = '', less = '' } = {}) {
@@ -71,5 +73,28 @@ describe('section enable toggle', () => {
     expect(filters.hasAttribute('inert')).toBe(true)
     expect(managed.value).toBe('managed')
     expect(managed.disabled).toBe(false)
+  })
+})
+
+describe('library save payload', () => {
+  const source = readFileSync(resolve(__dirname, '../../static/local-js/025-libraries.js'), 'utf8')
+  const omissionSource = source.slice(source.indexOf('function shouldOmitDefaultFieldFromLibraryPayload'), source.indexOf('function buildPayloadFromCard'))
+  const shouldOmit = new Function('isInternalTemplateMetadataField', 'isCollectionSectionFieldConfigured', `${omissionSource}; return shouldOmitDefaultFieldFromLibraryPayload`)(() => false, () => false)
+
+  function checkbox (key, isEnableToggle) {
+    const field = document.createElement('input')
+    field.type = 'checkbox'
+    field.name = key
+    field.dataset.default = 'false'
+    if (isEnableToggle) field.setAttribute('data-section-enable-toggle', '')
+    return field
+  }
+
+  it.each(['mov-library_1', 'sho-library_1'])('always saves the enable toggle for %s, even at its default', prefix => {
+    expect(shouldOmit(checkbox(`${prefix}-attribute_delete_collections_enabled`, true))).toBe(false)
+  })
+
+  it.each(['mov-library_1', 'sho-library_1'])('still omits other default toggles for %s', prefix => {
+    expect(shouldOmit(checkbox(`${prefix}-attribute_delete_collections_ignore_empty_smart_collections`, false))).toBe(true)
   })
 })

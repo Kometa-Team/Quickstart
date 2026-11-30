@@ -107,8 +107,10 @@ def resolve_delete_collections_matches(get_value):
     dropdown ("" or a match word).
 
     New saves and imports always store the enable toggle (``True`` /
-    ``False``, or "true" / "false" from the form) and both match
-    dropdowns. A record without the toggle value is older:
+    ``False``, or "true" / "false" from the form). With the toggle stored,
+    a match dropdown that is empty or missing is "Not set": saving turns
+    "" into ``None``, and the browser leaves default values out of the
+    payload. A record without the toggle value is older:
 
     * Enabled: when the old builder wrote the operation (see
       :func:`_delete_collections_legacy_enabled`).
@@ -122,7 +124,8 @@ def resolve_delete_collections_matches(get_value):
     legacy_enabled = _delete_collections_legacy_enabled(get_value)
 
     toggle_value = _coerce_bool(get_value(_DELETE_COLLECTIONS_ENABLED_KEY))
-    enabled = legacy_enabled if toggle_value is None else toggle_value
+    is_older_record = toggle_value is None
+    enabled = legacy_enabled if is_older_record else toggle_value
     result = {"enabled": _DELETE_COLLECTIONS_ENABLED_WORD if enabled else ""}
 
     for field, (key, true_word, false_word) in _DELETE_COLLECTIONS_MATCH_FIELDS.items():
@@ -132,7 +135,7 @@ def resolve_delete_collections_matches(get_value):
             result[field] = word
         elif _coerce_bool(raw) is True:
             result[field] = true_word
-        elif legacy_enabled:
+        elif is_older_record and legacy_enabled:
             result[field] = false_word
         else:
             result[field] = ""
