@@ -190,6 +190,8 @@ def build_delete_collections_operation(attr_group, library_type, lib_id):
             result[field] = values[field] == true_word
     if less_value is not None:
         result["less"] = less_value
+    if not result and ignore_value is not True:
+        return {}
     result["ignore_empty_smart_collections"] = ignore_value is True
     return result
 
