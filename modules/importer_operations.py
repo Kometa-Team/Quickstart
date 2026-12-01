@@ -715,6 +715,26 @@ def process_operations_block(
 
     imported_ops = False
     for key, value in operations.items():
+        if key == "unused_assets_report":
+            base = f"{lib_id}-attribute_unused_assets_report"
+            path = f"libraries.{lib_name}.operations.{key}"
+            if value is True or isinstance(value, dict):
+                libraries_data[f"{base}_enabled"] = True
+                if isinstance(value, dict) and value.get("path") is not None:
+                    libraries_data[f"{base}_path"] = value["path"]
+                    report.add("imported", f"{path}.path")
+                if isinstance(value, dict):
+                    for extra in value.keys() - {"path"}:
+                        report.add("unmapped", f"{path}.{extra}", "Unsupported unused assets report field.")
+                report.add("imported", path)
+                imported_ops = True
+            elif value is False or value is None:
+                libraries_data[f"{base}_enabled"] = False
+                report.add("imported", path)
+                imported_ops = True
+            else:
+                report.add("unmapped", path, "Expected true, false, null, or a path mapping.")
+            continue
         if key in simple_attrs and not isinstance(value, (dict, list)):
             libraries_data[f"{lib_id}-attribute_{key}"] = value
             report.add("imported", f"libraries.{lib_name}.operations.{key}")

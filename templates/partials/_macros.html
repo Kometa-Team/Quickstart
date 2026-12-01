@@ -874,6 +874,48 @@ select_input.key if yml_location == "top_level" else
 {% endif %}
 {% endmacro %}
 
+{% macro unused_assets_report_section(library, data, section) %}
+{% set prefix = library.id ~ '-attribute_unused_assets_report' %}
+{% set support = unused_assets_report_runtime_support() %}
+<div class="accordion mb-3">
+  <div class="accordion-item">
+    <h2 class="accordion-header" id="{{ library.id }}-unused_assets_report-header">
+      <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse"
+        data-bs-target="#{{ library.id }}-unused_assets_report-body" aria-expanded="false"
+        aria-controls="{{ library.id }}-unused_assets_report-body">{{ section.title }}</button>
+    </h2>
+    <div id="{{ library.id }}-unused_assets_report-body" class="accordion-collapse collapse"
+      data-library-override-scope="true" data-library-override-label="{{ section.title }}">
+      <div class="accordion-body">
+        <div class="form-check form-switch mb-3">
+          <input class="form-check-input" type="checkbox" id="{{ prefix }}_enabled" name="{{ prefix }}_enabled"
+            value="true" data-default="false" {% if data.libraries.get(prefix ~ '_enabled')|string|lower == 'true' %}checked{% endif %}>
+          <input type="hidden" name="{{ prefix }}_enabled" value="false">
+          <label class="form-check-label" for="{{ prefix }}_enabled">Enable Unused Assets Report</label>
+        </div>
+        <label class="form-label" for="{{ prefix }}_path">Output file path (optional)</label>
+        <input class="form-control" type="text" id="{{ prefix }}_path" name="{{ prefix }}_path"
+          value="{{ data.libraries.get(prefix ~ '_path') or '' }}" data-default=""
+          placeholder="{{ library.name }}_Unused_Assets.yml">
+        <p class="form-text">Leave blank to write &lt;Library Name&gt;_Unused_Assets.yml in Kometa's default config directory.
+          Custom path parent directories must exist in Kometa's runtime. Targeted item runs skip the report.</p>
+        {% if support.supported is not sameas true %}
+        <p class="text-warning">{{ support.message }}</p>
+        {% if support.supported is none %}
+        <div class="form-check">
+          <input class="form-check-input" type="checkbox" id="{{ prefix }}_confirmed" name="{{ prefix }}_confirmed"
+            value="true" data-default="false" data-skip-override-count="true" {% if data.libraries.get(prefix ~ '_confirmed')|string|lower == 'true' %}checked{% endif %}>
+          <input type="hidden" name="{{ prefix }}_confirmed" value="false" data-skip-override-count="true">
+          <label class="form-check-label" for="{{ prefix }}_confirmed">I confirm that my Kometa build supports Unused Assets Report.</label>
+        </div>
+        {% endif %}
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endmacro %}
+
 {% macro metadata_backup_section(library, data, section) %}
 {% if "accordion" in section.container_class %}
 <div class="accordion mb-3">

@@ -1085,6 +1085,7 @@ kometa_process = None
 
 app = Flask(__name__)
 from modules import seerr as seerr_support
+from modules import unused_assets_report
 
 app.jinja_env.globals.update(
     seerr_runtime_support=seerr_support.runtime_support,
@@ -1092,6 +1093,7 @@ app.jinja_env.globals.update(
     seerr_defaults_support=seerr_support.defaults_support,
     seerr_external_mode=lambda: helpers.get_kometa_install_mode() == "external",
     library_schedule_runtime_support=library_scheduling.runtime_support,
+    unused_assets_report_runtime_support=unused_assets_report.runtime_support,
 )
 
 # Register the Vite manifest lookup as a Jinja global so templates can

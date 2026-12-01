@@ -43,6 +43,7 @@ from modules.output_library_ops import (
     build_service_overrides,
     build_template_variables,
     build_top_level_fields,
+    build_unused_assets_report_operation,
 )
 from modules.output_overlay_builder import build_overlay_files_for_library
 from modules.output_reorder import reorder_library_section
@@ -140,6 +141,9 @@ def build_libraries_section(
         attr_group = attributes.get(lib_id, {})
         library_settings = build_library_settings(attr_group, library_type, lib_id)
         operations.update(build_library_operations(attr_group, library_type, lib_id))
+        unused_report = build_unused_assets_report_operation(attr_group, library_type, lib_id)
+        if unused_report is not None:
+            operations["unused_assets_report"] = unused_report
         service_name, service_overrides = build_service_overrides(attr_group, library_type, lib_id)
 
         delete_collections = build_delete_collections_operation(attr_group, library_type, lib_id)

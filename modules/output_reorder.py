@@ -75,6 +75,7 @@ _OPERATIONS_ORDER = (
     "genre_mapper",
     "content_rating_mapper",
     "metadata_backup",
+    "unused_assets_report",
 )
 
 

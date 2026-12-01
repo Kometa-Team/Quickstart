@@ -2189,6 +2189,18 @@
       "yml_location": "attribute"
     },
     {
+      "prefix": "unused_assets_report",
+      "type": "complex_group",
+      "accordion": "library",
+      "media_types": ["movie", "show"],
+      "title": "Unused Assets Report",
+      "wiki": "https://kometa.wiki/en/develop/config/operations/",
+      "description": "Report assets that are not used by this library.",
+      "tooltip_variant": "info",
+      "container_class": "accordion",
+      "yml_location": "attribute"
+    },
+    {
       "prefix": "metadata_backup",
       "type": "complex_group",
       "accordion": "library",

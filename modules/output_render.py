@@ -302,6 +302,9 @@ def _load_config_schema():
     from modules.library_scheduling import extend_config_schema
 
     extend_config_schema(schema)
+    from modules.unused_assets_report import extend_config_schema as extend_unused_assets_report_schema
+
+    extend_unused_assets_report_schema(schema)
 
     return yaml, schema
 
@@ -398,5 +401,11 @@ def emit_and_validate_config(
     scheduling_errors = [jsonschema.ValidationError(message) for message in schedule_configuration_errors(generated_config, library_settings)]
     if scheduling_errors:
         sorted_errors.extend(scheduling_errors)
+        validated, first_error = False, sorted_errors[0]
+    from modules.unused_assets_report import configuration_errors as unused_assets_report_errors
+
+    report_errors = [jsonschema.ValidationError(message) for message in unused_assets_report_errors(generated_config, library_settings)]
+    if report_errors:
+        sorted_errors.extend(report_errors)
         validated, first_error = False, sorted_errors[0]
     return validated, first_error, config_data, yaml_content, sorted_errors
