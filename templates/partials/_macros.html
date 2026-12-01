@@ -583,7 +583,7 @@ tooltip_variant="info", container_class="border rounded p-3 mb-2") %}
 {% endmacro %}
 
 {% macro toggle_with_number_section(library, data, prefix, title, wiki, description, toggles, number_input,
-tooltip_variant='info', container_class='border rounded p-3 mb-2') %}
+selects=None, enable_toggle=None, tip=None, tooltip_variant='info', container_class='border rounded p-3 mb-2') %}
 {% if "accordion" in container_class %}
 <div class="accordion mb-3" id="{{ library.id }}-attribute_{{ prefix }}_accordion">
     <div class="accordion-item {{ container_class.replace('accordion', '').strip() }}">
@@ -621,8 +621,95 @@ tooltip_variant='info', container_class='border rounded p-3 mb-2') %}
                     </label>
                     {% endif %}
 
+                    {# delete_collections stores dropdown words; older saves stored switch values. #}
+                    {% set select_values = delete_collections_match_values(data.libraries, library.id) if prefix == 'delete_collections' else {} %}
+                    {% set raw_number = data.libraries[library.id ~ '-attribute_' ~ number_input.key] %}
+                    {% set safe_number = '' if raw_number in [None, 'None'] else raw_number %}
+                    {% if enable_toggle %}
+                    {% set enable_name = library.id ~ '-attribute_' ~ enable_toggle.key %}
+                    {% set section_enabled = select_values.get('enabled') == 'enabled' %}
+                    {% set ns = namespace(filter_set=(safe_number|string) != '') %}
+                    {% for select_input in selects or [] %}
+                    {% if select_values.get(select_input.key[prefix|length + 1:]) %}{% set ns.filter_set = true %}{% endif %}
+                    {% endfor %}
+                    {% endif %}
+                    <div {% if enable_toggle %}data-section-enable{% endif %}>
+                    {% if enable_toggle %}
                     <div class="row mt-2">
-                        {% for toggle in toggles[0:2] %}
+                        <div class="col-md-6 mb-2">
+                            <div class="form-check form-switch">
+                                <input class="form-check-input" type="checkbox"
+                                    id="{{ enable_name }}" name="{{ enable_name }}" value="true"
+                                    data-default="false" data-section-enable-toggle {% if section_enabled %}checked{% endif %}>
+                                <input type="hidden" name="{{ enable_name }}" value="false">
+                                <label class="form-check-label" for="{{ enable_name }}">
+                                    {{ enable_toggle.label }}
+                                    <span class="text-info ms-3" data-bs-toggle="tooltip" data-bs-html="true"
+                                        aria-label="{{ enable_toggle.tooltip }}" data-bs-original-title="{{ enable_toggle.tooltip }}">
+                                        <i
+                                            class="bi {% if tooltip_variant == 'danger' %}bi-exclamation-circle-fill{% else %}bi-info-circle-fill{% endif %}"></i>
+                                    </span>
+                                </label>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="alert alert-warning small py-2 mb-2{% if not (section_enabled and not ns.filter_set) %} d-none{% endif %}"
+                        role="status" data-section-enable-warning>{{ enable_toggle.empty_warning }}</div>
+                    {% endif %}
+                    <div {% if enable_toggle %}data-section-enable-filters{% if not section_enabled %} class="opacity-50" inert aria-disabled="true"{% endif %}{% endif %}>
+                    {% if selects %}
+                    <div class="row mt-2">
+                        {% for select_input in selects %}
+                        {% set select_name = library.id ~ '-attribute_' ~ select_input.key %}
+                        {% set select_id = select_name %}
+                        {% set select_field = select_input.key[prefix|length + 1:] %}
+                        {% set selected = select_values.get(select_field, data.libraries.get(select_name, '') or '') %}
+                        <div class="col-md-6 mb-2">
+                            <div class="input-group">
+                                <span class="input-group-text" id="{{ select_id }}_label">
+                                    {{ select_input.label }}
+                                    <span class="text-{{ tooltip_variant }} ms-3" data-bs-toggle="tooltip"
+                                        data-bs-html="true" title="{{ select_input.tooltip }}">
+                                        <i
+                                            class="bi {% if tooltip_variant == 'danger' %}bi-exclamation-circle-fill{% else %}bi-info-circle-fill{% endif %}"></i>
+                                    </span>
+                                </span>
+                                <select class="form-select" id="{{ select_id }}" name="{{ select_name }}"
+                                    data-default=""
+                                    aria-describedby="{{ select_id }}_label">
+                                    {% for value, label in select_input.options %}
+                                    <option value="{{ value }}" {% if selected==value %}selected{% endif %}>{{ label }}
+                                    </option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                    {% endif %}
+
+                    <div class="row mt-2">
+                        <div class="col-md-6 mb-2">
+                            <div class="input-group">
+                                <span class="input-group-text"
+                                    id="{{ library.id }}-attribute_{{ number_input.key }}_text">
+                                    {{ number_input.label }}
+                                    <span class="text-{{ tooltip_variant }} ms-3" data-bs-toggle="tooltip"
+                                        data-bs-html="true" title="{{ number_input.tooltip }}">
+                                        <i
+                                            class="bi {% if tooltip_variant == 'danger' %}bi-exclamation-circle-fill{% else %}bi-info-circle-fill{% endif %}"></i>
+                                    </span>
+                                </span>
+                                <input type="number" class="form-control"
+                                    id="{{ library.id }}-attribute_{{ number_input.key }}"
+                                    name="{{ library.id }}-attribute_{{ number_input.key }}"
+                                    min="{{ number_input.min | default(1) }}"
+                                    value="{{ safe_number }}" data-default=""
+                                    aria-describedby="{{ library.id }}-attribute_{{ number_input.key }}_text">
+                            </div>
+                        </div>
+
+                        {% for toggle in toggles %}
                         <div class="col-md-6 mb-2">
                             <div class="form-check form-switch">
                                 <input class="form-check-input" type="checkbox"
@@ -643,54 +730,22 @@ tooltip_variant='info', container_class='border rounded p-3 mb-2') %}
                             </div>
                         </div>
                         {% endfor %}
-                    </div>
-
-                    <div class="row mt-2">
-                        <div class="col-md-6 mb-2">
-                            <div class="input-group">
-                                <span class="input-group-text"
-                                    id="{{ library.id }}-attribute_{{ number_input.key }}_text">
-                                    {{ number_input.label }}
-                                    <span class="text-{{ tooltip_variant }} ms-3" data-bs-toggle="tooltip"
-                                        data-bs-html="true" title="{{ number_input.tooltip }}">
-                                        <i
-                                            class="bi {% if tooltip_variant == 'danger' %}bi-exclamation-circle-fill{% else %}bi-info-circle-fill{% endif %}"></i>
-                                    </span>
-                                </span>
-                                <input type="number" class="form-control"
-                                    id="{{ library.id }}-attribute_{{ number_input.key }}"
-                                    name="{{ library.id }}-attribute_{{ number_input.key }}"
-                                    min="{{ number_input.min | default(1) }}" {% set
-                                    raw_number=data.libraries[library.id ~ '-attribute_' ~ number_input.key] %} {% set
-                                    safe_number='' if raw_number in [None, 'None' ] else raw_number %}
-                                    value="{{ safe_number }}" data-default=""
-                                    aria-describedby="{{ library.id }}-attribute_{{ number_input.key }}_text">
-                            </div>
-                        </div>
-
-                        {% if toggles|length > 2 %}
-                        <div class="col-md-6 mb-2">
-                            {% set toggle = toggles[2] %}
-                            <div class="form-check form-switch">
-                                <input class="form-check-input" type="checkbox"
-                                    id="{{ library.id }}-attribute_{{ toggle.key }}"
-                                    name="{{ library.id }}-attribute_{{ toggle.key }}" value="true"
-                                    data-default="false" {% if
-                                    data.libraries[library.id ~ '-attribute_' ~ toggle.key]|string|lower=='true'
-                                    %}checked{% endif %}>
-                                <input type="hidden" name="{{ library.id }}-attribute_{{ toggle.key }}" value="false">
-                                <label class="form-check-label" for="{{ library.id }}-attribute_{{ toggle.key }}">
-                                    {{ toggle.label }}
-                                    <span class="text-info ms-3" data-bs-toggle="tooltip" data-bs-html="true"
-                                        aria-label="{{ toggle.tooltip }}" data-bs-original-title="{{ toggle.tooltip }}">
-                                        <i
-                                            class="bi {% if tooltip_variant == 'danger' %}bi-exclamation-circle-fill{% else %}bi-info-circle-fill{% endif %}"></i>
-                                    </span>
-                                </label>
-                            </div>
-                        </div>
-                        {% endif %}
                     </div> {# end .row #}
+                    </div> {# end filters #}
+                    {% if tip %}
+                    <p class="text-white mt-3">
+                        <span class="text-info ms-3">
+                            <b>Read this Tip:</b>
+                            <i class="bi bi-lightbulb-fill" data-bs-toggle="tooltip" data-bs-placement="top"
+                                data-bs-custom-class="text-tooltip"
+                                aria-label="{{ tip }}"
+                                data-bs-original-title="{{ tip }}">
+                            </i>
+                        </span>
+                        {{ tip }}
+                    </p>
+                    {% endif %}
+                    </div> {# end section enable #}
 
                     {% if "accordion" in container_class %}
                 </div> {# .accordion-body #}

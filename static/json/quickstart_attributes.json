@@ -403,17 +403,53 @@
       "description": "Deletes collections based on a set of given attributes. The Collection must match all set attributes to be deleted.",
       "tooltip_variant": "info",
       "container_class": "accordion",
-      "toggles": [
+      "enable_toggle": {
+        "key": "delete_collections_enabled",
+        "label": "Enable Delete Collections",
+        "tooltip": "When off, no <code>delete_collections</code> operation is written. Turn it on to write the operation with the filters below.",
+        "empty_warning": "Kometa deletes nothing until at least one filter is set: Managed Collections, Configured Collections, or Less Than."
+      },
+      "selects": [
         {
           "key": "delete_collections_managed",
           "label": "Managed Collections",
-          "tooltip": "When enabled: Only collections <strong>with the <code>Kometa</code> label</strong> (Managed) will be deleted."
+          "tooltip": "<strong>Managed:</strong> Collection must have <code>Kometa</code> label to be deleted.<br><strong>Unmanaged:</strong> Collection must not have <code>Kometa</code> label to be deleted.<br><strong>Not set:</strong> No <code>managed</code> key is set in config and collections are not evaluated by <code>Kometa</code> label.",
+          "options": [
+            [
+              "",
+              "Not set"
+            ],
+            [
+              "managed",
+              "Managed"
+            ],
+            [
+              "unmanaged",
+              "Unmanaged"
+            ]
+          ]
         },
         {
           "key": "delete_collections_configured",
           "label": "Configured Collections",
-          "tooltip": "When enabled: Only collections <strong>defined in the current config file</strong> will be eligible for deletion."
-        },
+          "tooltip": "<strong>Configured:</strong> Collection must be in this run's config file.<br><strong>Unconfigured:</strong> Collection must not be in this run's config file.<br><strong>Not set:</strong> No <code>configured</code> key is set in config and collections are not evaluated by this run's config.",
+          "options": [
+            [
+              "",
+              "Not set"
+            ],
+            [
+              "configured",
+              "Configured"
+            ],
+            [
+              "unconfigured",
+              "Unconfigured"
+            ]
+          ]
+        }
+      ],
+      "toggles": [
         {
           "key": "delete_collections_ignore_empty_smart_collections",
           "label": "Ignore Empty Smart Collections",
@@ -426,6 +462,7 @@
         "tooltip": "Only collections with <strong>fewer than this number of items</strong> will be deleted. Optional value which if undefined means collections will be deleted regardless of how many items they have.",
         "min": 1
       },
+      "tip": "Collections must match all attributes to be deleted.",
       "yml_location": "attribute"
     },
     {

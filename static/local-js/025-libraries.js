@@ -7,6 +7,7 @@
 import { updateAccordionHighlights } from '/static/local-js/modules/accordionHighlights.js'
 import './modules/seerrOptions.js'
 import { initLibraryScheduling } from './modules/libraryScheduling.js'
+import { initSectionEnable } from './modules/sectionEnable.js'
 import { nbspLeadingSpaces } from '/static/local-js/modules/kometa/_util.js'
 import { applyLibraryFileServerErrors, libraryFileRowMatches } from '/static/local-js/modules/libraryFileErrors.js'
 
@@ -6856,6 +6857,7 @@ function initializeLibraryCardControls (card, libraryId) {
     initRelativeYearInputs(card)
     initScheduleBuilders(card)
     initLibraryScheduling(card)
+    initSectionEnable(card)
     initLibraryAssetDirectoryInputs(card)
     wireChildToggleBulkActions(card)
     wireOffsetReset(card)
@@ -7247,6 +7249,9 @@ function isUncheckedTemplateParentToggle (field) {
 
 function shouldOmitDefaultFieldFromLibraryPayload (field) {
   if (!field || !field.dataset || field.dataset.default === undefined) return false
+  // A saved enable toggle tells new records from older ones, so "off" must be
+  // saved too. Without it, an older record's filters would turn the section on.
+  if (field.dataset.sectionEnableToggle !== undefined) return false
   if (/-(?:collection_files|metadata_files|overlay_files)$/.test(String(field.name || ''))) return false
   if (/-template_overlay_runtimes\[text\]$/.test(String(field.name || '')) && String(field.value ?? '') === '') return false
   // These UI defaults differ from Kometa's disabled defaults; save each slot

@@ -260,6 +260,13 @@ def handle_toggle_select_operation(
     return True, False
 
 
+# Dropdown words for the three-state delete_collections match fields.
+_DELETE_COLLECTIONS_MATCH_WORDS = {
+    "configured": ("configured", "unconfigured"),
+    "managed": ("managed", "unmanaged"),
+}
+
+
 def handle_delete_collections_operation(
     lib_id: str,
     lib_name: str,
@@ -318,6 +325,12 @@ def handle_delete_collections_operation(
                     "Invalid numeric value.",
                 )
             continue
+        if key in _DELETE_COLLECTIONS_MATCH_WORDS and raw_value is None:
+            # An explicit null means "not set".
+            libraries_data[f"{lib_id}-attribute_{target}"] = ""
+            report.add("imported", f"libraries.{lib_name}.operations.{op_key}.{key}")
+            imported_any = True
+            continue
         bool_value = None
         if isinstance(raw_value, bool):
             bool_value = raw_value
@@ -334,11 +347,19 @@ def handle_delete_collections_operation(
                 "Invalid boolean value.",
             )
             continue
-        libraries_data[f"{lib_id}-attribute_{target}"] = bool_value
+        if key in _DELETE_COLLECTIONS_MATCH_WORDS:
+            # The UI shows these as dropdowns: true -> first word, false -> second word.
+            true_word, false_word = _DELETE_COLLECTIONS_MATCH_WORDS[key]
+            libraries_data[f"{lib_id}-attribute_{target}"] = true_word if bool_value else false_word
+        else:
+            libraries_data[f"{lib_id}-attribute_{target}"] = bool_value
         report.add("imported", f"libraries.{lib_name}.operations.{op_key}.{key}")
         imported_any = True
 
     if imported_any:
+        # The YAML has the operation, so the "Enable Delete Collections" toggle is on.
+        # Storing the toggle also marks a match field absent from the YAML as "Not set".
+        libraries_data[f"{lib_id}-attribute_delete_collections_enabled"] = True
         report.add("imported", f"libraries.{lib_name}.operations.{op_key}")
     else:
         report.add("unmapped", f"libraries.{lib_name}.operations.{op_key}", "No importable values found.")
