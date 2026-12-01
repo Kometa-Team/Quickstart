@@ -1251,8 +1251,8 @@ tooltip_variant="info", container_class="border rounded p-3 mb-2") %}
                     </button>
                 </div>
 
-                {% set lib_meta = telemetry.libraries[library.name] if telemetry.libraries and library.name in
-                telemetry.libraries else {} %}
+                {% set plex_library_id = library.id.split('library_', 1)[-1] %}
+                {% set lib_meta = telemetry.libraries.get(plex_library_id, {}) if telemetry.libraries is mapping else {} %}
                 {% set agent = lib_meta.get('agent', 'Unknown') %}
                 {% set scanner = lib_meta.get('scanner', 'Unknown') %}
 
