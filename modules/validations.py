@@ -112,6 +112,7 @@ from modules.validations_services import (  # noqa: F401
     validate_gotify_server,
     validate_github_server,
     validate_mal_server,
+    validate_listrr_server,
     validate_mdblist_server,
     validate_notifiarr_server,
     validate_ntfy_server,

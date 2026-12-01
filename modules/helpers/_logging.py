@@ -55,6 +55,7 @@ def redact_string(text):
     redacted = text
     sensitive_keys = [
         "seerr_apikey",
+        "listrr_apikey",
         r"(?:mov|sho)-library_[a-zA-Z0-9_-]+-attribute_seerr_apikey",
         "token",
         "access_token",
@@ -104,7 +105,7 @@ def ts_log(*args, level="INFO"):
         user_tag = f"[{session['qs_session_id']}] "
 
     message = " ".join(str(arg) for arg in args)
-    if "seerr" in message.lower():
+    if "seerr" in message.lower() or "listrr" in message.lower():
         message = redact_string(message)
 
     # Console (NOT redacted)

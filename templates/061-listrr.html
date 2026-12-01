@@ -1,0 +1,24 @@
+{% extends "000-base.html" %} {% block content %}
+{% include "001-navigation.html" %}
+{% include "modals/" + page_info['template_name'] + ".html" ignore missing %}
+{% set listrr = data.get('listrr', {}) %}
+<div class="input-group mb-2">
+  <span class="input-group-text" id="listrr_apikey_text">Listrr API Key</span>
+  <input type="password" class="form-control" id="listrr_apikey" name="listrr_apikey"
+    value="{{ listrr.get('apikey', '') or '' }}" autocomplete="off" aria-describedby="listrr_apikey_text">
+  <button class="btn btn-secondary" id="toggleApikeyVisibility" type="button" aria-label="Show or hide API key">
+    <i class="fas fa-eye"></i>
+  </button>
+  <button class="btn btn-success" id="validateButton" type="button">
+    Validate <i id="spinner_validate" class="spinner-border spinner-border-sm" style="display:none;"></i>
+  </button>
+</div>
+<div class="form-floating" style="display:none;">
+  <input type="text" class="form-control" id="listrr_validated" name="listrr_validated" value="{{ data.get('validated', False) }}">
+  <label for="listrr_validated">Listrr Validated</label>
+</div>
+<input type="hidden" id="listrr_validated_at" name="listrr_validated_at" value="{{ data.get('validated_at', '') or '' }}">
+<div id="statusMessage" class="status-message mb-2"></div>
+</div>
+</form>
+{% endblock %}

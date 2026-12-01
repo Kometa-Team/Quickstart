@@ -38,6 +38,7 @@ SIMPLE_SECTIONS: frozenset[str] = frozenset(
         "tmdb",
         "omdb",
         "mdblist",
+        "listrr",
         "serializd",
         "floppy",
         "tautulli",
@@ -174,6 +175,7 @@ def _strip_redacted_credentials(section: str, section_payload: dict, report: Imp
     credential_keys = {
         "plex": {"url", "plex_url", "token", "plex_token"},
         "tmdb": {"apikey", "api_key", "tmdb_apikey", "token"},
+        "listrr": {"apikey"},
     }.get(section)
     if not credential_keys:
         return section_payload
