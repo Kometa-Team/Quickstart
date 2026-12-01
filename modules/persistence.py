@@ -167,7 +167,7 @@ def clean_form_data(form_data):
             except ValueError:
                 clean_data[key] = value
             continue
-        if key == "seerr_apikey" or key.endswith("-attribute_seerr_apikey"):
+        if key in {"seerr_apikey", "listrr_apikey"} or key.endswith("-attribute_seerr_apikey"):
             clean_data[key] = value if value else None
             continue
         if key.endswith("-attribute_seerr_extra") and isinstance(value, str):
@@ -334,6 +334,8 @@ def save_settings(raw_source, form_data):
         with open(debug_path, "w", encoding="utf-8") as f:
             from modules.seerr import redact_seerr_secrets
 
+            if source_name == "listrr":
+                clean_dict = {**clean_dict, "listrr_apikey": "(redacted)"} if "listrr_apikey" in clean_dict else clean_dict
             json.dump(redact_seerr_secrets(clean_dict), f, indent=2, ensure_ascii=False)
         helpers.ts_log(f"Form data saved to: {debug_path}", level="DEBUG")
 
@@ -365,7 +367,8 @@ def save_settings(raw_source, form_data):
         data = _preserve_kometa_install_selection(data, clean_data)
 
     if app.config["QS_DEBUG"]:
-        helpers.ts_log(f"Final data structure to save: {data}", level="DEBUG")
+        logged_data = {"listrr": {"apikey": "(redacted)"}} if source_name == "listrr" else data
+        helpers.ts_log(f"Final data structure to save: {logged_data}", level="DEBUG")
         if source_name == "settings" and "asset_directory" in data.get("settings", {}):
             helpers.ts_log(f"Final asset_directory structure to save: {data['settings']['asset_directory']}", level="DEBUG")
 

@@ -59,6 +59,9 @@
     "flicklist": {
       "$ref": "#/definitions/flicklist-api"
     },
+    "listrr": {
+      "$ref": "#/definitions/listrr-api"
+    },
     "serializd": {
       "$ref": "#/definitions/serializd-api"
     },
@@ -1220,6 +1223,17 @@
       },
       "required": [],
       "title": "flicklist"
+    },
+    "listrr-api": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "apikey": {
+          "type": "string"
+        }
+      },
+      "required": [],
+      "title": "listrr"
     },
     "floppy-api": {
       "type": "object",

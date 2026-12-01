@@ -435,6 +435,12 @@ def validate_mdblist():
     return jsonify(result.get_json()), status_code or 400
 
 
+@bp.route("/validate_listrr", methods=["POST"])
+def validate_listrr():
+    result, status_code = _unpack_validation_result(validations.validate_listrr_server(request.get_json(silent=True) or {}))
+    return jsonify(result.get_json()), status_code or 200
+
+
 @bp.route("/validate_notifiarr", methods=["POST"])
 def validate_notifiarr():
     data = request.json

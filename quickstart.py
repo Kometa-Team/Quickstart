@@ -491,6 +491,7 @@ MODULE_PAGE_SCRIPTS = frozenset(
         "040-github",
         "050-omdb",
         "060-mdblist",
+        "061-listrr",
         "065-serializd",
         "067-floppy",
         "070-notifiarr",
@@ -524,6 +525,7 @@ VALIDATION_DOCS = {
     "tracearr": f"{VALIDATION_DOC_BASE}035-tracearr",
     "omdb": f"{VALIDATION_DOC_BASE}050-omdb",
     "mdblist": f"{VALIDATION_DOC_BASE}060-mdblist",
+    "listrr": f"{VALIDATION_DOC_BASE}061-listrr",
     "serializd": f"{VALIDATION_DOC_BASE}065-serializd",
     "floppy": f"{VALIDATION_DOC_BASE}067-floppy",
     "notifiarr": f"{VALIDATION_DOC_BASE}070-notifiarr",
@@ -2382,7 +2384,8 @@ def step(name):
 
     if app.config["QS_DEBUG"]:
         with open(debug_path, "w", encoding="utf-8") as f:
-            json.dump(data, f, indent=2, ensure_ascii=False)
+            debug_data = {**data, "listrr": {"apikey": "(redacted)"}} if name == "061-listrr" else data
+            json.dump(debug_data, f, indent=2, ensure_ascii=False)
 
         helpers.ts_log(f"Raw data written to {debug_path}", level="DEBUG")
 
@@ -3269,6 +3272,7 @@ def validate_all_services():
         ("040-github", "github", validations.validate_github_server, lambda s: {"github_token": s.get("github", {}).get("token")}, ["github_token"]),
         ("050-omdb", "omdb", validations.validate_omdb_server, lambda s: {"omdb_apikey": s.get("omdb", {}).get("apikey")}, ["omdb_apikey"]),
         ("060-mdblist", "mdblist", validations.validate_mdblist_server, lambda s: {"mdblist_apikey": s.get("mdblist", {}).get("apikey")}, ["mdblist_apikey"]),
+        ("061-listrr", "listrr", validations.validate_listrr_server, lambda s: {"listrr_apikey": s.get("listrr", {}).get("apikey")}, ["listrr_apikey"]),
         (
             "065-serializd",
             "serializd",

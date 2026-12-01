@@ -739,6 +739,30 @@ def validate_mdblist_server(data):
         return jsonify({"valid": False, "message": "Invalid API key"})
 
 
+def validate_listrr_server(data):
+    api_key = data.get("listrr_apikey")
+    if not isinstance(api_key, str) or not api_key.strip():
+        return jsonify({"valid": False, "error": "Enter a Listrr API key."}), 400
+    try:
+        response = requests.get(
+            "https://listrr.pro/api/List/My/1",
+            headers={"Authorization": f"APIKEY {api_key.strip()}"},
+            timeout=10,
+            allow_redirects=False,
+        )
+        if response.status_code in (301, 302, 303, 307, 308, 401, 403):
+            return jsonify({"valid": False, "error": "Listrr rejected the API key or redirected the request."}), 400
+        if response.status_code == 429:
+            return jsonify({"valid": False, "error": "Listrr rate limit reached. Try again later."}), 429
+        if response.status_code != 200:
+            return jsonify({"valid": False, "error": "Listrr could not validate the connection."}), 400
+        if not isinstance(response.json(), dict):
+            return jsonify({"valid": False, "error": "Listrr returned an invalid response."}), 400
+    except (requests.RequestException, ValueError):
+        return jsonify({"valid": False, "error": "Unable to validate the Listrr connection."}), 400
+    return jsonify({"valid": True, "message": "Listrr API key is valid."})
+
+
 def validate_serializd_server(data):
     email = str(data.get("serializd_email") or "").strip()
     password = str(data.get("serializd_password") or "").strip()
