@@ -348,6 +348,14 @@ def build_mapper_operations(attr_group, library_type, lib_id):
     return result
 
 
+def build_unused_assets_report_operation(attr_group, library_type, lib_id):
+    """Return the enabled report value, or None when disabled."""
+    if _coerce_bool(attr_group.get(_attr_key(library_type, lib_id, "unused_assets_report_enabled"))) is not True:
+        return None
+    path = attr_group.get(_attr_key(library_type, lib_id, "unused_assets_report_path"))
+    return {"path": path.strip()} if isinstance(path, str) and path.strip() else True
+
+
 def build_metadata_backup_operation(attr_group, library_type, lib_id):
     """Return the ``metadata_backup`` operations dict, or empty.
 
