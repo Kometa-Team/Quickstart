@@ -84,6 +84,8 @@ def _expected_yaml(contract, values):
     expected = {}
     for field, value in values.items():
         expected.update(contract["fields"][field][value])
+    if expected:
+        expected["ignore_empty_smart_collections"] = values["ignore_empty_smart_collections"] == "true"
     return expected
 
 
@@ -226,7 +228,7 @@ def test_saving_an_older_record_unchanged_keeps_its_yaml(client, app, isolated_c
 
     stored = _save(client, contract, _payload(contract, True, shown, "json"), "json")
 
-    assert _operation(app, contract, stored) == before == {"configured": False, "managed": False, "less": 3}
+    assert _operation(app, contract, stored) == before == {"configured": False, "managed": False, "less": 3, "ignore_empty_smart_collections": False}
 
 
 # --- form -------------------------------------------------------------------
@@ -297,9 +299,9 @@ def test_every_yaml_combination_imports_and_round_trips(app, contract):
 
         assert stored[_key(contract, "enabled")] is True, operation
         expected = {key: value for key, value in operation.items() if value is not None}
-        # An off toggle is not written by this section yet.
-        if expected.get("ignore_empty_smart_collections") is False:
-            expected.pop("ignore_empty_smart_collections")
+        ignore = expected.pop("ignore_empty_smart_collections", False)
+        if expected or ignore:
+            expected["ignore_empty_smart_collections"] = ignore
         assert _operation(app, contract, stored) == (expected or None), operation
 
 
@@ -315,8 +317,7 @@ def _old_builder(stored):
     result = {"configured": configured, "managed": managed}
     if less is not None:
         result["less"] = less
-    if ignore:
-        result["ignore_empty_smart_collections"] = True
+    result["ignore_empty_smart_collections"] = ignore
     return result
 
 
