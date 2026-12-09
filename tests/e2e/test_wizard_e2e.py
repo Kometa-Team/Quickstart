@@ -685,7 +685,7 @@ def test_sonarr_allows_skip_when_unvalidated(page, live_server):
 
 @pytest.mark.e2e
 def test_plex_validator_success_populates_extra_state(page, live_server):
-    """Plex's onValidationSuccess hook copies db_cache + 4 library lists
+    """Plex's onValidationSuccess hook reports db_cache and copies 4 library lists
     into hidden form inputs and reveals the "hidden" section. Verify
     each piece of state lands where it should (#1334 Step 6 PR 4b).
 
@@ -711,15 +711,16 @@ def test_plex_validator_success_populates_extra_state(page, live_server):
 
     page.route("**/validate_plex", handle_validate)
     page.goto(f"{live_server}/step/010-plex", wait_until="domcontentloaded")
+    configured_cache = page.locator("#plex_db_cache").input_value()
 
     page.locator("#plex_url").fill("http://plex.local:32400")
     page.locator("#plex_token").fill("some-token")
     page.locator("#validateButton").click()
 
-    # Success status + validatedField flip + button disable.
+    # Success status and validated field; revalidation remains available.
     expect(page.locator("#statusMessage")).to_contain_text("Plex server validated successfully!")
     expect(page.locator("#plex_validated")).to_have_value("true")
-    expect(page.locator("#validateButton")).to_be_disabled()
+    expect(page.locator("#validateButton")).to_be_enabled()
 
     # Hidden inputs populated by onValidationSuccess.
     # The legacy code copies arrays-as-strings (.value = arrayLiteral)
@@ -734,8 +735,9 @@ def test_plex_validator_success_populates_extra_state(page, live_server):
     music_libs = page.locator("#tmp_music_libraries").evaluate("el => el.value")
     assert "Music" in music_libs, f"unexpected music: {music_libs!r}"
 
-    # DB cache value pushed into the input.
-    expect(page.locator("#plex_db_cache")).to_have_value("1024")
+    # The live value is displayed separately from the configured value.
+    expect(page.locator("#plex_db_cache")).to_have_value(configured_cache)
+    expect(page.locator("#plexDbCache")).to_contain_text("1024 MB")
 
     # Plex Pass success banner visible, warning banner hidden.
     expect(page.locator("#plex-pass-status-success")).to_be_visible()
@@ -804,8 +806,9 @@ def test_plex_db_cache_mismatch_warning(page, live_server):
     # The plexDbCache element should now contain the mismatch warning.
     expect(page.locator("#plexDbCache")).to_contain_text("Database cache value retrieved from server is: 2048 MB")
     expect(page.locator("#plexDbCache")).to_contain_text("Warning: The value in the input box (999 MB) does not match the value retrieved from the server (2048 MB).")
-    # And the input value should now be overwritten with the server's value.
-    expect(page.locator("#plex_db_cache")).to_have_value("2048")
+    expect(page.locator("#plexDbCache")).to_contain_text("8\u20131024 MB")
+    expect(page.locator("#statusMessage")).to_contain_text("Plex server validated successfully!")
+    expect(page.locator("#plex_db_cache")).to_have_value("999")
 
 
 @pytest.mark.e2e

@@ -345,6 +345,7 @@ def build_advisory_messages(
         if kometa_mem_recommendation:
             special_check_lines.append(kometa_mem_recommendation)
 
+    if not validation_run or (analyzer.extract_db_cache_value(content) is not None and not 8 <= analyzer.extract_db_cache_value(content) * 1024 <= 1024):
         kometa_db_cache_recommendation = analyzer.make_db_cache_recommendations(content)
         if kometa_db_cache_recommendation:
             special_check_lines.append(kometa_db_cache_recommendation)

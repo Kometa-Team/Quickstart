@@ -84,13 +84,14 @@
                     Cache Size (MB)
                     <span class="text-info ms-3" data-bs-toggle="tooltip" data-bs-html="true" style="margin-left: 10px;"
                         title="Set the size of the main database cache, in MB. The default value is 40 and should be sufficient for just about every user. Increasing much beyond the default value is likely to only benefit users with extremely large media collections (as in, hundreds of thousands of episodes or movies).<br><br>
-                        <b>This value will update automatically based on your Plex settings</b> and you can override the value if desired.">
+                        The live Plex setting is shown separately after validating your connection.">
                         <i class="bi bi-info-circle-fill"></i>
                     </span>
                 </span>
                 <input type="number" class="form-control" id="plex_db_cache" name="plex_db_cache"
                     value="{{ data['plex']['db_cache'] }}"
-                    title="Set the size of the Plex Database Cache (in Megabytes), default is 40" min="40">
+                    title="Plex supports whole numbers from 8 to 1024 MB; default is 40" min="8" max="1024" step="1" aria-describedby="plex_db_cache_range">
+                <div id="plex_db_cache_range" class="form-text w-100">Plex supports whole numbers from 8 to 1024 MB.</div>
             </div>
             <div id="plexDbCache" class="status-message mb-2"></div>
         </div>

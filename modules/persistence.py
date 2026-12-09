@@ -41,14 +41,12 @@ def _normalize_plex_db_cache_value(value):
     if isinstance(value, int):
         return value
     if isinstance(value, float):
-        return int(value)
+        return value
     text = str(value).strip()
     if not text:
         return ""
-    match = re.search(r"\d+", text)
-    if match:
-        return int(match.group(0))
-    return value
+    match = re.fullmatch(r"(\d+)\s*(?:MB)?", text, re.IGNORECASE)
+    return int(match.group(1)) if match else value
 
 
 def _get_iso_reference_lists():

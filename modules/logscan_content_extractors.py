@@ -67,7 +67,10 @@ def _extract_gb_value_with_prefix(content: str, label_pattern: str) -> Optional[
     if not match:
         return None
 
-    value = float(match.group(1))
+    try:
+        value = float(match.group(1))
+    except ValueError:
+        return None
     unit = match.group(2).lower()
 
     if unit == "gb":

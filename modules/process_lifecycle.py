@@ -175,6 +175,11 @@ def launch_kometa_command(command, config_name=None, start_mode="current"):
     helpers.normalize_flag_values(command_parts)
 
     config_path = extract_kometa_config_path(command_parts, kometa_root)
+    from modules.plex_db_cache import command_cache_error
+
+    cache_issue = command_cache_error(command, kometa_root)
+    if cache_issue:
+        return False, cache_issue
     integrity_report = current_integrity(kometa_root)
     if config_path and not stamp_integrity_comments(config_path, integrity_report):
         helpers.ts_log("Unable to refresh Kometa integrity comments; diagnostics will still be included in the run marker.", level="WARNING")

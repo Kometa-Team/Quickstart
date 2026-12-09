@@ -62,13 +62,19 @@ function applyPlexResponse (data) {
   const serverDbCache = normalizeDbCacheValue(data.db_cache)
   if (!serverDbCache) return
 
-  // if we got something back from the server, stick it in the field
-  if (dbCacheInput) dbCacheInput.value = serverDbCache
+  // Keep a user-configured value separate from Plex telemetry.
+  const serverCacheValid = Number(serverDbCache) >= 8 && Number(serverDbCache) <= 1024
+  // The live setting is informational; never overwrite the configured value.
 
   if (plexDbCache) {
     plexDbCache.textContent = 'Database cache value retrieved from server is: ' + serverDbCache + ' MB'
     plexDbCache.style.color = '#75b798'
     plexDbCache.style.display = 'block'
+
+    if (!serverCacheValid) {
+      plexDbCache.textContent += '. Warning: Plex supports a Database Cache Size of 8–1024 MB. Check Plex Settings → Server → Library → Show Advanced and your configured override.'
+      plexDbCache.style.color = '#ea868f'
+    }
 
     // Only warn if the user deliberately set a value (differs from the field's
     // HTML default) that doesn't match what the server reports.  Firing on the

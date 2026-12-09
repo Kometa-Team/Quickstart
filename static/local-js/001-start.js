@@ -179,6 +179,7 @@ document.addEventListener('DOMContentLoaded', function () {
   let orphanedRestoreTarget = ''
   let importToken = null
   let importReportHeader = ''
+  let importCacheWarning = ''
   let importReportBody = ''
   let importReportFilter = 'all'
   let importNeedsPlexCredentials = false
@@ -1975,6 +1976,7 @@ document.addEventListener('DOMContentLoaded', function () {
   }
 
   function buildImportHeader (data) {
+    if (Object.hasOwn(data, 'cache_warning')) importCacheWarning = data.cache_warning || ''
     const counts = data.line_counts || {}
     const summary = data.summary || {}
     const imported = typeof counts.imported_lines === 'number' ? counts.imported_lines : (summary.imported || 0)
@@ -1990,6 +1992,7 @@ document.addEventListener('DOMContentLoaded', function () {
     const name = data.config_name || importConfigName?.value || 'import'
     const header = [
       `# Import Report for ${name}`,
+      ...(importCacheWarning ? [`# WARNING: ${importCacheWarning}`] : []),
       `# Imported: ${imported}`,
       `# Not Imported: ${notImported}`,
       `# Comments: ${comments}`,

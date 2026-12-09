@@ -2160,6 +2160,12 @@ def step(name):
         path_errors = path_validation.validate_payload(request.form)
         url_errors = url_validation.validate_payload(request.form)
         validation_errors = path_errors + url_errors
+        if "plex_db_cache" in request.form:
+            from modules.plex_db_cache import cache_error
+
+            cache_issue = cache_error(request.form.get("plex_db_cache"))
+            if cache_issue:
+                validation_errors.append(cache_issue)
         save_source, save_source_name = persistence.extract_names(request.referrer or name)
         normalized_library_payload = None
         if save_source_name == "libraries":
@@ -2748,9 +2754,17 @@ def step(name):
                     validated = False
                 if _normalized_changed or not isinstance(yaml_content, str) or not yaml_content.strip():
                     yaml_content = _dump_yaml_text(config_data)
+            from modules.plex_db_cache import config_cache_error
+
+            cache_issue = config_cache_error(importer.load_yaml_config(yaml_content))
+            if cache_issue:
+                validation_errors = list(validation_errors or []) + [cache_issue]
+                validation_error = cache_issue
+                validated = False
             validation_summary = build_validation_summary(validation_errors)
             used_fonts = helpers.collect_font_references(config_data)
-            saved_filename = helpers.save_to_named_config(yaml_content, config_name, used_fonts)
+            if not cache_issue:
+                saved_filename = helpers.save_to_named_config(yaml_content, config_name, used_fonts)
             final_gate["config_valid"] = bool(validated)
             final_gate["stage"] = "kometa" if validated else "config"
         elif final_gate.get("stage") == "freshness":
@@ -4130,6 +4144,11 @@ def start_kometa():
         library_scheduling.validate_command_mode(_split_kometa_command_parts(command))
     except ValueError as exc:
         return jsonify({"error": str(exc)}), 400
+    from modules.plex_db_cache import command_cache_error
+
+    cache_issue = command_cache_error(command, helpers.get_kometa_root_path())
+    if cache_issue:
+        return jsonify({"error": cache_issue, "status": "blocked", "blocked_by": "plex_db_cache"}), 400
     config_name = session.get("config_name") if has_request_context() else None
     _settings, kometa_section = _get_kometa_settings_section(config_name)
     selection = _resolve_kometa_selection(kometa_section)
