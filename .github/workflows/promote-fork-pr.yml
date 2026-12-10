@@ -1,83 +1,81 @@
 name: Promote Fork PR
 
+# Copies a fork PR's commit to an internal branch and opens a draft PR from it, so CI can build it with secrets.
+# workflow_dispatch, not pull_request_target (restricted by default on public repos): only users with write access can dispatch,
+# which replaces the old "a maintainer applied the internal-test label" check. The schedule sweeps up branches whose source PR has closed.
+# This workflow never checks out or executes fork code, only git fetch/push of commit objects and GitHub API calls.
+
 on:
-  pull_request_target:
-    types:
-      - labeled
-      - synchronize
-      - closed
+  workflow_dispatch:
+    inputs:
+      pr_number:
+        description: Fork pull request number to promote.
+        required: true
+        type: number
+      head_sha:
+        description: Full commit SHA you reviewed. The run refuses to promote anything else.
+        required: true
+        type: string
+  schedule:
+    - cron: '17 4 * * *'
 
 permissions:
   contents: read
   pull-requests: read
 
 concurrency:
-  group: promote-fork-pr-${{ github.event.pull_request.number }}
-  cancel-in-progress: true
+  group: promote-fork-pr-${{ inputs.pr_number || 'cleanup' }}
+  cancel-in-progress: false
 
 jobs:
   promote:
     name: Create or update internal PR
-
-    # Fork PRs only, gated on the approval label; this job never checks out or executes fork code, only git fetch/push of commit objects and GitHub API calls.
-    if: >-
-      github.event.action != 'closed' &&
-      github.event.pull_request.head.repo.full_name != github.repository &&
-      contains(github.event.pull_request.labels.*.name, 'internal-test')
-
+    if: github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
 
     steps:
-      # Do not use context.actor/sender here -- on synchronize that's the PR author, not the labeler -- so check the timeline for who last applied internal-test instead.
-      - name: Verify a maintainer applied the current internal-test label
-        id: permission
+      - name: Validate source pull request
+        id: source
         uses: actions/github-script@v9.0.0
+        env:
+          PR_NUMBER: ${{ inputs.pr_number }}
+          REVIEWED_SHA: ${{ inputs.head_sha }}
         with:
           script: |
-            const owner = context.repo.owner;
-            const repo = context.repo.repo;
-            const issue_number = context.payload.pull_request.number;
-
-            const events = await github.paginate(
-              github.rest.issues.listEvents,
-              { owner, repo, issue_number, per_page: 100 }
-            );
-
-            const labelEvents = events.filter(
-              e => e.event === 'labeled' && e.label && e.label.name === 'internal-test'
-            );
-
-            if (labelEvents.length === 0) {
-              core.setFailed('No "labeled: internal-test" event found in PR timeline.');
+            const reviewed = process.env.REVIEWED_SHA.trim().toLowerCase();
+            if (!/^[0-9a-f]{40}$/.test(reviewed)) {
+              core.setFailed('head_sha must be a full 40-character commit SHA.');
               return;
             }
 
-            const lastLabelEvent = labelEvents[labelEvents.length - 1];
-            const labeler = lastLabelEvent.actor && lastLabelEvent.actor.login;
-
-            if (!labeler) {
-              core.setFailed('Could not determine who applied the internal-test label.');
-              return;
-            }
-
-            const { data } = await github.rest.repos.getCollaboratorPermissionLevel({
-              owner,
-              repo,
-              username: labeler
+            const { data: pr } = await github.rest.pulls.get({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              pull_number: Number(process.env.PR_NUMBER)
             });
 
-            const allowed = ['admin', 'maintain', 'write'];
-
-            if (!allowed.includes(data.permission)) {
-              core.setFailed(
-                `Most recent internal-test label was applied by ${labeler}, ` +
-                `who has '${data.permission}' permission; write permission is ` +
-                `required to promote a fork PR.`
-              );
+            if (pr.state !== 'open') {
+              core.setFailed(`PR #${pr.number} is ${pr.state}; only open PRs can be promoted.`);
+              return;
+            }
+            if (!pr.head.repo) {
+              core.setFailed(`PR #${pr.number}'s head repository has been deleted; nothing to promote.`);
+              return;
+            }
+            if (pr.head.repo.full_name === `${context.repo.owner}/${context.repo.repo}`) {
+              core.setFailed(`PR #${pr.number} is not from a fork; same-repo PRs already run CI with secrets.`);
+              return;
+            }
+            if (pr.head.sha !== reviewed) {
+              core.setFailed(`PR #${pr.number} head is ${pr.head.sha}, not the reviewed ${reviewed}. Review the new commits and re-run.`);
               return;
             }
 
-            core.notice(`internal-test label was applied by ${labeler} (${data.permission}) -- OK to promote.`);
+            core.setOutput('number', String(pr.number));
+            core.setOutput('sha', pr.head.sha);
+            core.setOutput('title', pr.title);
+            core.setOutput('author', pr.user.login);
+            core.notice(`Promoting ${pr.head.sha} from #${pr.number}, dispatched by ${context.actor}.`);
 
       # Use the GitHub App token, not GITHUB_TOKEN, so the created PR/push actually triggers downstream workflows.
       - name: Create GitHub App token
@@ -97,9 +95,9 @@ jobs:
 
       - name: Copy fork PR commit to internal branch
         env:
-          PR_NUMBER: ${{ github.event.pull_request.number }}
-          PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
-          INTERNAL_BRANCH: automation/fork-pr-${{ github.event.pull_request.number }}
+          PR_NUMBER: ${{ steps.source.outputs.number }}
+          PR_HEAD_SHA: ${{ steps.source.outputs.sha }}
+          INTERNAL_BRANCH: automation/fork-pr-${{ steps.source.outputs.number }}
         run: |
           set -euo pipefail
 
@@ -109,7 +107,7 @@ jobs:
 
           FETCHED_SHA="$(git rev-parse "refs/remotes/origin/fork-pr-${PR_NUMBER}")"
 
-          # Guard against the PR changing mid-flight: fetched SHA must match the SHA that triggered this run.
+          # Guard against the PR changing mid-flight: fetched SHA must match the SHA the maintainer reviewed.
           if [[ "${FETCHED_SHA}" != "${PR_HEAD_SHA}" ]]; then
             echo "::error::PR changed while the promotion workflow was running."
             echo "::error::Expected ${PR_HEAD_SHA}, fetched ${FETCHED_SHA}."
@@ -121,13 +119,14 @@ jobs:
             "${FETCHED_SHA}:refs/heads/${INTERNAL_BRANCH}"
 
       - name: Create or update internal pull request
+        id: internal
         uses: actions/github-script@v9.0.0
         env:
-          INTERNAL_BRANCH: automation/fork-pr-${{ github.event.pull_request.number }}
-          SOURCE_PR_NUMBER: ${{ github.event.pull_request.number }}
-          SOURCE_PR_TITLE: ${{ github.event.pull_request.title }}
-          SOURCE_PR_AUTHOR: ${{ github.event.pull_request.user.login }}
-          SOURCE_PR_SHA: ${{ github.event.pull_request.head.sha }}
+          INTERNAL_BRANCH: automation/fork-pr-${{ steps.source.outputs.number }}
+          SOURCE_PR_NUMBER: ${{ steps.source.outputs.number }}
+          SOURCE_PR_TITLE: ${{ steps.source.outputs.title }}
+          SOURCE_PR_AUTHOR: ${{ steps.source.outputs.author }}
+          SOURCE_PR_SHA: ${{ steps.source.outputs.sha }}
         with:
           github-token: ${{ steps.app-token.outputs.token }}
           script: |
@@ -143,9 +142,11 @@ jobs:
               ``,
               `Original author: @${process.env.SOURCE_PR_AUTHOR}`,
               `Copied commit: \`${process.env.SOURCE_PR_SHA}\``,
+              `Promoted by: @${context.actor}`,
               ``,
-              `This branch is force-updated when the original fork PR changes`,
-              `and a maintainer keeps the \`internal-test\` label applied.`,
+              `This branch is NOT updated automatically when the original fork PR changes.`,
+              `To pick up new commits, review them and re-run the "Promote Fork PR"`,
+              `workflow with the new head SHA.`,
               ``,
               `The \`build\`/\`build-full\` label is NOT copied automatically --`,
               `a maintainer must re-add it here after reviewing this exact`,
@@ -159,49 +160,44 @@ jobs:
               head: `${owner}:${head}`, base: "develop"
             });
 
+            let number;
             if (existing.length > 0) {
-              await github.rest.pulls.update({
-                owner, repo, pull_number: existing[0].number, title, body
-              });
-              core.notice(`Updated internal PR #${existing[0].number}`);
+              number = existing[0].number;
+              await github.rest.pulls.update({ owner, repo, pull_number: number, title, body });
+              core.notice(`Updated internal PR #${number}`);
             } else {
               const { data: created } = await github.rest.pulls.create({
                 owner, repo, head, base: "develop", title, body, draft: true
               });
-              core.notice(`Created internal PR #${created.number}`);
+              number = created.number;
+              core.notice(`Created internal PR #${number}`);
             }
+            core.setOutput('number', String(number));
 
       - name: Comment on source pull request
         uses: actions/github-script@v9.0.0
         env:
-          INTERNAL_BRANCH: automation/fork-pr-${{ github.event.pull_request.number }}
+          SOURCE_PR_NUMBER: ${{ steps.source.outputs.number }}
+          SOURCE_PR_SHA: ${{ steps.source.outputs.sha }}
+          INTERNAL_PR_NUMBER: ${{ steps.internal.outputs.number }}
         with:
           github-token: ${{ steps.app-token.outputs.token }}
           script: |
             const owner = context.repo.owner;
             const repo = context.repo.repo;
-
-            const { data: pulls } = await github.rest.pulls.list({
-              owner, repo, state: "open",
-              head: `${owner}:${process.env.INTERNAL_BRANCH}`, base: "develop"
-            });
-
-            if (pulls.length === 0) {
-              core.setFailed("Internal pull request could not be located.");
-              return;
-            }
+            const issue_number = Number(process.env.SOURCE_PR_NUMBER);
 
             const marker = "<!-- quickstart-internal-test-pr -->";
             const body = [
               marker,
-              `Internal testing PR: #${pulls[0].number}`,
+              `Internal testing PR: #${process.env.INTERNAL_PR_NUMBER}`,
               ``,
-              `This PR tracks commit \`${context.payload.pull_request.head.sha}\`.`
+              `This PR tracks commit \`${process.env.SOURCE_PR_SHA}\`.`
             ].join("\n");
 
             const comments = await github.paginate(
               github.rest.issues.listComments,
-              { owner, repo, issue_number: context.issue.number, per_page: 100 }
+              { owner, repo, issue_number, per_page: 100 }
             );
 
             const existing = comments.find(
@@ -211,16 +207,12 @@ jobs:
             if (existing) {
               await github.rest.issues.updateComment({ owner, repo, comment_id: existing.id, body });
             } else {
-              await github.rest.issues.createComment({ owner, repo, issue_number: context.issue.number, body });
+              await github.rest.issues.createComment({ owner, repo, issue_number, body });
             }
 
   cleanup:
-    name: Remove internal testing branch
-
-    if: >-
-      github.event.action == 'closed' &&
-      github.event.pull_request.head.repo.full_name != github.repository
-
+    name: Remove internal testing branches for closed PRs
+    if: github.event_name == 'schedule'
     runs-on: ubuntu-latest
 
     steps:
@@ -231,23 +223,45 @@ jobs:
           app-id: ${{ vars.APP_ID }}
           private-key: ${{ secrets.APP_TOKEN }}
 
-      - name: Delete internal branch
+      - name: Delete branches whose source PR is closed
         uses: actions/github-script@v9.0.0
-        env:
-          INTERNAL_BRANCH: automation/fork-pr-${{ github.event.pull_request.number }}
         with:
           github-token: ${{ steps.app-token.outputs.token }}
           script: |
-            try {
-              await github.rest.git.deleteRef({
-                owner: context.repo.owner,
-                repo: context.repo.repo,
-                ref: `heads/${process.env.INTERNAL_BRANCH}`
-              });
-            } catch (error) {
-              if (error.status === 422 || error.status === 404) {
-                core.notice("Internal branch did not exist or was already deleted.");
-              } else {
-                throw error;
+            const owner = context.repo.owner;
+            const repo = context.repo.repo;
+            const prefix = "automation/fork-pr-";
+
+            const refs = await github.paginate(
+              github.rest.git.listMatchingRefs,
+              { owner, repo, ref: `heads/${prefix}`, per_page: 100 }
+            );
+
+            for (const ref of refs) {
+              const branch = ref.ref.replace(/^refs\/heads\//, "");
+              const number = Number(branch.slice(prefix.length));
+              if (!Number.isInteger(number) || number <= 0) {
+                core.warning(`Skipping unexpected branch ${branch}`);
+                continue;
+              }
+
+              let state;
+              try {
+                ({ data: { state } } = await github.rest.pulls.get({ owner, repo, pull_number: number }));
+              } catch (error) {
+                if (error.status !== 404) throw error;
+                state = "missing";
+              }
+              if (state === "open") continue;
+
+              try {
+                await github.rest.git.deleteRef({ owner, repo, ref: `heads/${branch}` });
+                core.notice(`Deleted ${branch} (source PR #${number} is ${state}).`);
+              } catch (error) {
+                if (error.status === 422 || error.status === 404) {
+                  core.notice(`${branch} was already deleted.`);
+                } else {
+                  throw error;
+                }
               }
             }

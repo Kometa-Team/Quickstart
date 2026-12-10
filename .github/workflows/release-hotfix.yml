@@ -1,7 +1,9 @@
 name: Hotfix Release
 
+# pull_request, not pull_request_target (restricted by default on public repos), and not push: release-master.yml pushes develop onto hotfix
+# with the App token, which would cut an unintended hotfix release. Hotfix PRs come from maintainer branches in this repo, so secrets are in scope.
 on:
-  pull_request_target:
+  pull_request:
     branches: [ hotfix ]
     types: [ closed ]
 
@@ -10,6 +12,8 @@ jobs:
   release-hoxfix:
     name: Create Hotfix Release
     runs-on: ubuntu-latest
+    # Only a merged PR from this repo releases; closing without merging used to cut a release too.
+    if: github.event.pull_request.merged && github.event.pull_request.head.repo.full_name == github.repository
     steps:
 
       - name: Create App Token
