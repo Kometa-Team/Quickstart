@@ -1,9 +1,13 @@
 name: Increment Build
 
+# push, not pull_request_target: GitHub restricts pull_request_target on public repos by default, and a push to develop
+# covers every merge (fork, Dependabot or same-repo) with secrets in scope. Every pusher here uses the App token, so guard against re-triggering:
+# this workflow's own commit and the release commits only touch the ignored files, and the hotfix sync of develop is either a forced push
+# (rebase) or a fast-forward whose head is the hotfix release commit. Hotfix code still reaches the next develop build via the BUILDNUM diff below.
 on:
-  pull_request_target:
+  push:
     branches: [ develop ]
-    types: [ closed ]
+    paths-ignore: [ BUILDNUM, PART, VERSION ]
 
 concurrency:
   group: increment-build-develop
@@ -14,22 +18,22 @@ jobs:
   verify-changes:
     name: Verify Changes
     runs-on: ubuntu-latest
-    if: github.base_ref == 'develop' && github.event.pull_request.merged
+    if: >-
+      !github.event.forced &&
+      !startsWith(github.event.head_commit.message, format('{0} Hotfix Release', vars.NAME))
     outputs:
       build: ${{ steps.list-changes.outputs.build }}
     steps:
 
       - name: Display Refs
         env:
-          BASE_REPO: ${{ github.event.pull_request.base.repo.full_name }}
-          BASE_REF: ${{ github.base_ref }}
-          HEAD_REPO: ${{ github.event.pull_request.head.repo.full_name }}
-          HEAD_REF: ${{ github.event.pull_request.head.ref }}
+          BEFORE_SHA: ${{ github.event.before }}
+          AFTER_SHA: ${{ github.sha }}
+          PUSHER: ${{ github.event.pusher.name }}
         run: |
-          echo "Base Repo: ${BASE_REPO}"
-          echo "Base Ref: ${BASE_REF}"
-          echo "Head Repo: ${HEAD_REPO}"
-          echo "Head Ref: ${HEAD_REF}"
+          echo "Before: ${BEFORE_SHA}"
+          echo "After: ${AFTER_SHA}"
+          echo "Pushed by: ${PUSHER}"
 
       - name: Check Out Repo
         uses: actions/checkout@v7.0.1
@@ -40,9 +44,18 @@ jobs:
       - name: List changed files
         id: list-changes
         # File names come straight from git (NUL-separated) and never pass through a step output or an inline expression.
+        # Diff from the last commit that touched BUILDNUM (the last build or release), not from the push's before SHA: a run cancelled
+        # while pending in the concurrency group, or a skipped hotfix sync, then still gets its changes built by the next run.
+        env:
+          AFTER_SHA: ${{ github.sha }}
         run: |
           set -euo pipefail
-          git diff -z --name-only HEAD^ | while IFS= read -r -d '' file; do
+          base="$(git log -1 --format=%H "${AFTER_SHA}" -- BUILDNUM)"
+          if [[ -z "${base}" ]]; then
+              base="${AFTER_SHA}^"
+          fi
+          echo "Diffing ${base}..${AFTER_SHA}"
+          git diff -z --name-only "${base}" "${AFTER_SHA}" | while IFS= read -r -d '' file; do
               if [[ "$file" =~ ^(modules|static|templates|quickstart.py|requirements.txt|.dockerignore|Dockerfile).*$ ]]; then
                   echo "docker build trigger: $file"
                   echo "build=true" >> "$GITHUB_OUTPUT"
