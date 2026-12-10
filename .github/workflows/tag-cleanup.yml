@@ -1,10 +1,12 @@
 name: Tag Cleanup
 
-# Runs from the default branch with the Docker Hub credentials in scope, so it must never put PR-controlled text into a shell line
-# and never check out PR code. Everything the PR controls (branch name, repo) reaches the scripts through env: only.
+# Runs with the Docker Hub credentials in scope, so it must never put PR-controlled text into a shell line and never check out PR code.
+# Everything the PR controls (branch name, repo) reaches the scripts through env: only.
+# pull_request, not pull_request_target (restricted by default on public repos): the job only runs for same-repo PRs, whose authors already
+# have write access, so running the PR's copy of this file exposes nothing new, and fork PRs never get an image to clean up.
 
 on:
-  pull_request_target:
+  pull_request:
     types: [ closed, unlabeled ]
 
 jobs:
@@ -23,11 +25,11 @@ jobs:
       contents: read
     steps:
 
-      # The default branch, not the PR head: this file and the script it calls then always come from the same release.
+      # The PR's base branch, not the PR head: ci.yml derived the tag with this branch's copy of the script, so the cleanup uses the same rule.
       - name: Check Out Scripts
         uses: actions/checkout@v7.0.1
         with:
-          ref: ${{ github.event.repository.default_branch }}
+          ref: ${{ github.event.pull_request.base.ref }}
           sparse-checkout: .github/scripts
           persist-credentials: false
 
@@ -48,6 +50,12 @@ jobs:
           DOCKER_HUB_ACCESS_TOKEN: ${{ secrets.DOCKER_HUB_ACCESS_TOKEN }}
         run: |
           set -euo pipefail
+
+          # A run whose actor is Dependabot (e.g. it closed its own superseded PR) gets only Dependabot secrets under pull_request.
+          if [[ -z "${DOCKER_HUB_USERNAME}" || -z "${DOCKER_HUB_ACCESS_TOKEN}" ]]; then
+              echo "::warning::Docker Hub credentials are not available to this run (actor: ${GITHUB_ACTOR}); tag ${TAG_NAME} was not removed"
+              exit 0
+          fi
 
           # Never delete a tag that is not a PR build: the release tags, latest/develop/master, or the owner-named tag that master/develop branches map to.
           case "${TAG_NAME}" in
