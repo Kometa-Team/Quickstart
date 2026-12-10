@@ -55,16 +55,25 @@ class TestDbCacheRecommendation:
         assert db_cache_recommendation(None, 8.0) is None
 
     def test_missing_total_memory_returns_none(self):
-        assert db_cache_recommendation(2.0, None) is None
+        assert db_cache_recommendation(1.0, None) is None
+
+    @pytest.mark.parametrize("mb, warns", [(7, True), (8, False), (1024, False), (2048, True)])
+    def test_supported_range_without_memory(self, mb, warns):
+        result = db_cache_recommendation(mb / 1024, None)
+        assert bool(result) is warns
+        if warns:
+            assert f"{mb} MB" in result
+            assert "8\u20131024 MB" in result
+            assert "plex.db_cache" in result
 
     def test_db_cache_equal_to_memory_flags_issue(self):
-        result = db_cache_recommendation(8.0, 8.0)
+        result = db_cache_recommendation(1.0, 1.0)
         assert result is not None
         assert "PLEX DB CACHE ISSUE" in result
-        assert "8.00 GB" in result
+        assert "1.00 GB" in result
 
     def test_db_cache_greater_than_memory_flags_issue(self):
-        result = db_cache_recommendation(16.0, 8.0)
+        result = db_cache_recommendation(1.0, 0.5)
         assert result is not None
         assert "PLEX DB CACHE ISSUE" in result
 
@@ -76,7 +85,7 @@ class TestDbCacheRecommendation:
 
     def test_reasonable_db_cache_returns_none(self):
         # 2GB cache vs 8GB memory: sensible, no advisory
-        assert db_cache_recommendation(2.0, 8.0) is None
+        assert db_cache_recommendation(1.0, 8.0) is None
 
 
 # ---------------------------------------------------------------------------

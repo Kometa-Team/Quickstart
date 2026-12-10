@@ -103,7 +103,17 @@ def db_cache_recommendation(db_cache_value: Optional[float], total_memory_value:
 
     Otherwise ``None`` (config is reasonable, no advice needed).
     """
-    if db_cache_value is None or total_memory_value is None:
+    if db_cache_value is None:
+        return None
+    cache_mb = db_cache_value * 1024
+    if not 8 <= cache_mb <= 1024:
+        return (
+            f"{_ICON_ERROR} **PLEX DB CACHE WARNING**\n"
+            f"Plex Database Cache Size is **{cache_mb:g} MB**. Plex supports **8–1024 MB**. "
+            "Check Plex Settings → Server → Library → Show Advanced and any "
+            "`plex.db_cache` override in your Kometa config."
+        )
+    if total_memory_value is None:
         return None
 
     if db_cache_value >= total_memory_value:
@@ -119,8 +129,8 @@ def db_cache_recommendation(db_cache_value: Optional[float], total_memory_value:
     if db_cache_value < 1:
         return (
             f"{_ICON_SPEECH}{_ICON_BULB} **PLEX DB CACHE ADVICE**\n"
-            f"Consider updating the Plex DB cache setting from **{db_cache_value:.2f} GB**, to a value **greater** "
-            f"than **1 GB** based on the total memory of **{total_memory_value:.2f} GB**.\n"
+            f"Consider updating the Plex DB cache setting from **{db_cache_value:.2f} GB**, to a value "
+            f"up to **1 GB** based on the total memory of **{total_memory_value:.2f} GB**.\n"
             "Setting `db_cache: 1024` within the plex settings in your config.yml is effectively 1024MB which is 1GB. "
             f"For more info on this setting: {_DB_CACHE_URL}\n"
             f"{_DB_CACHE_DISCLAIMER}"

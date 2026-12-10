@@ -77,6 +77,7 @@ from blueprints.import_config_validators import (
 )
 from modules import assets, bundle_artifacts, database, helpers, importer, persistence, validations
 from modules.library_file_entries import _normalize_imported_libraries_payload
+from modules.plex_db_cache import config_cache_error
 
 bp = Blueprint("import_config_routes", __name__)
 
@@ -366,6 +367,7 @@ def import_config_preview():
 
     return jsonify(
         success=True,
+        cache_warning=config_cache_error(parsed),
         token=token,
         config_name=config_name,
         summary=report.summary(),
