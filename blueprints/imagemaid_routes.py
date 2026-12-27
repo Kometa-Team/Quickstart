@@ -252,6 +252,9 @@ def start_imagemaid():
 @bp.route("/stop-imagemaid", methods=["POST"])
 def stop_imagemaid():
     import quickstart as _qs
+    from modules.process_post_run import cancel_pending_imagemaid_post_run
+
+    cancel_pending_imagemaid_post_run()
 
     _clear_imagemaid_run_context = _qs._clear_imagemaid_run_context
     _find_running_imagemaid_process = _qs._find_running_imagemaid_process

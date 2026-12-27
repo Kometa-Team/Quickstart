@@ -56,6 +56,7 @@ from modules.process_markers import (
     stamp_quickstart_config_marker,
 )
 from modules.process_run_context import update_imagemaid_run_context
+from modules.process_post_run import cancel_kometa_post_run, prepare_kometa_post_run, start_kometa_post_run
 
 _KOMETA_RUNTIME_BRANCHES = {"master", "develop"}
 _LAUNCHED_PROCESSES = {}
@@ -87,6 +88,7 @@ def _build_kometa_runtime_env(kometa_root):
 
 
 def stop_process_tree(proc):
+    cancel_kometa_post_run(proc.pid)
     try:
         children = proc.children(recursive=True)
     except Exception:
@@ -119,6 +121,7 @@ def stop_process_tree(proc):
 
 def stop_launched_processes():
     """Stop only Kometa/ImageMaid processes launched by this Quickstart process."""
+    cancel_kometa_post_run()
     with _LAUNCHED_PROCESSES_LOCK:
         launched = list(_LAUNCHED_PROCESSES.items())
         _LAUNCHED_PROCESSES.clear()
@@ -137,6 +140,12 @@ def stop_launched_processes():
 def _track_launched_process(proc):
     with _LAUNCHED_PROCESSES_LOCK:
         _LAUNCHED_PROCESSES[proc.pid] = proc
+
+
+def get_launched_process(pid):
+    """Return the owned Popen handle so its exit status has a single owner."""
+    with _LAUNCHED_PROCESSES_LOCK:
+        return _LAUNCHED_PROCESSES.get(pid)
 
 
 def launch_kometa_command(command, config_name=None, start_mode="current"):
@@ -192,6 +201,7 @@ def launch_kometa_command(command, config_name=None, start_mode="current"):
     else:
         helpers.ts_log("Kometa launch BRANCH_NAME cleared", level="DEBUG")
 
+    post_run = prepare_kometa_post_run(command, config_name, kometa_root)
     proc = subprocess.Popen(
         command_parts,
         cwd=str(kometa_root),
@@ -206,6 +216,7 @@ def launch_kometa_command(command, config_name=None, start_mode="current"):
         f.write(str(proc.pid))
 
     schedule_quickstart_run_marker(kometa_root, config_name, start_mode=normalize_kometa_start_mode(start_mode), integrity_report=integrity_report)
+    start_kometa_post_run(proc, post_run)
     return True, proc.pid
 
 

@@ -356,6 +356,7 @@ function collectPayload () {
     branch_override: String(document.getElementById('imagemaid_branch_override').value || '').trim(),
     plex_path: String(document.getElementById('imagemaid_plex_path').value || '').trim(),
     mode: String(document.getElementById('imagemaid_mode').value || 'report').trim(),
+    run_after_kometa: boolValue('#imagemaid_run_after_kometa'),
     timeout: String(document.getElementById('imagemaid_timeout').value || '').trim(),
     sleep: String(document.getElementById('imagemaid_sleep').value || '').trim(),
     photo_transcoder: boolValue('#imagemaid_photo_transcoder'),
@@ -378,6 +379,7 @@ function buildPayloadSignature (payload = collectPayload()) {
     branch_override: String(payload.branch_override || '').trim(),
     plex_path: String(payload.plex_path || '').trim(),
     mode: String(payload.mode || 'report').trim().toLowerCase(),
+    run_after_kometa: Boolean(payload.run_after_kometa),
     timeout: String(payload.timeout || '').trim(),
     sleep: String(payload.sleep || '').trim(),
     photo_transcoder: Boolean(payload.photo_transcoder),
@@ -1367,7 +1369,7 @@ wireInputChange([
   '#imagemaid_photo_transcoder', '#imagemaid_empty_trash', '#imagemaid_clean_bundles',
   '#imagemaid_optimize_db', '#imagemaid_local_db', '#imagemaid_use_existing',
   '#imagemaid_ignore_running', '#imagemaid_trace', '#imagemaid_log_requests',
-  '#imagemaid_no_verify_ssl', '#imagemaid_overlays_only'
+  '#imagemaid_no_verify_ssl', '#imagemaid_overlays_only', '#imagemaid_run_after_kometa'
 ], onConfigChanged)
 els.logAutoscroll.addEventListener('change', function () {
   imagemaidLogAutoScroll = this.checked

@@ -264,6 +264,19 @@
           </div>
         </div>
 
+        <div class="border rounded p-3 mt-3">
+          <div class="form-check form-switch">
+            <input class="form-check-input" type="checkbox" id="imagemaid_run_after_kometa" name="imagemaid_run_after_kometa"
+              aria-describedby="imagemaid-run-after-kometa-help" {% if data['imagemaid']['run_after_kometa'] %}checked{% endif %}>
+            <label class="form-check-label" for="imagemaid_run_after_kometa">Run ImageMaid after Kometa finishes</label>
+          </div>
+          <div class="form-text" id="imagemaid-run-after-kometa-help">
+            Off by default. After each completed Kometa run launched by Quickstart, run ImageMaid with this config's saved mode and options.
+            Enable this before starting Kometa in Quickstart. Keep Quickstart running; the browser can be closed. Stopped or crashed Kometa runs are skipped.
+            For scheduled runs, Kometa waits between runs until ImageMaid finishes. ImageMaid settings and Plex maintenance checks still apply.
+          </div>
+        </div>
+
         <div class="d-flex flex-wrap gap-2 mt-3 align-items-center">
           <button type="button" class="btn btn-success btn-sm" id="validate-imagemaid-btn">
             <i class="bi bi-check2-circle me-1"></i> Validate ImageMaid
