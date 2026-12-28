@@ -49,6 +49,7 @@ def imagemaid_settings_to_form_payload(payload):
         "branch_override",
         "plex_path",
         "mode",
+        "run_after_kometa",
         "timeout",
         "sleep",
         "photo_transcoder",
@@ -123,6 +124,7 @@ def canonicalize_imagemaid_section(section_data):
         "branch_override": "",
         "plex_path": "",
         "mode": "report",
+        "run_after_kometa": False,
         "timeout": 600,
         "sleep": 60,
         "photo_transcoder": False,
@@ -151,6 +153,7 @@ def canonicalize_imagemaid_section(section_data):
             canonical[numeric_key] = default_value
 
     for bool_key in (
+        "run_after_kometa",
         "photo_transcoder",
         "empty_trash",
         "clean_bundles",

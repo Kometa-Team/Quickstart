@@ -124,6 +124,7 @@ docker inspect --format='{{json .State.Health}}' quickstart
 - **Mode-aware validation:** The ImageMaid page validates mode-specific requirements such as restore-folder availability before a run starts
 - **Guided run gating:** Run controls stay hidden until ImageMaid is installed and validated, with explicit guidance for the next required step
 - **Maintenance-aware start protection:** ImageMaid starts are blocked during Plex maintenance windows instead of colliding with active maintenance
+- **Run after Kometa:** Enable **Run ImageMaid after Kometa finishes** on the ImageMaid page for each config before starting Kometa to use its saved mode and options after each completed Quickstart-launched Kometa run, including recurring scheduled runs. It is off by default and skips stopped or crashed runs. Keep Quickstart running; the browser can be closed. Quickstart holds scheduled Kometa processes between runs until ImageMaid finishes. ImageMaid validation and Plex maintenance checks still apply.
 
 #### Optional Integrations
 - **Service validation pages:** Quickstart includes dedicated setup pages for GitHub, Tautulli, OMDb, MDBList, Notifiarr, Gotify, ntfy, Apprise, Yamtrack, Webhooks, AniDB, Radarr, Sonarr, Trakt, and MyAnimeList.

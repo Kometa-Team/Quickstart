@@ -63,7 +63,14 @@
                 },
                 "limit": { "type": "integer", "minimum": 1 },
 
+                "library_all": { "type": "boolean" },
                 "plex_all": { "type": "boolean" },
+                "library_search": {
+                    "oneOf": [
+                        { "$ref": "#/definitions/plex-filter-block" },
+                        { "type": "array", "items": { "$ref": "#/definitions/plex-filter-block" } }
+                    ]
+                },
                 "plex_search": {
                     "oneOf": [
                         { "$ref": "#/definitions/plex-filter-block" },

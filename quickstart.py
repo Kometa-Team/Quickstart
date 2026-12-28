@@ -564,10 +564,20 @@ VALIDATION_REASON_LABELS = {
 }
 
 
-def _get_active_work_blocker(subject):
+def _get_active_work_blocker(subject, *, ignore_kometa_pid=None):
     normalized_subject = str(subject or "").strip()
     if not normalized_subject:
         return None
+
+    if normalized_subject == "kometa_run":
+        from modules.process_post_run import has_pending_imagemaid_post_run
+
+        if has_pending_imagemaid_post_run():
+            return {
+                "blocked_by": "imagemaid_run",
+                "message": "Cannot start Kometa while automatic ImageMaid cleanup is pending.",
+                "target_page": JOB_TARGET_PAGES.get("imagemaid_update"),
+            }
 
     for rule in ACTIVE_WORK_POLICIES.get(normalized_subject, []):
         kind = str(rule.get("kind") or "").strip().lower()
@@ -594,9 +604,15 @@ def _get_active_work_blocker(subject):
             if resolver:
                 is_running, get_pid = resolver
                 if is_running():
+                    pid = get_pid()
+                    if normalized_subject == "imagemaid_run" and identifier == "kometa_run" and pid == ignore_kometa_pid and pid is not None:
+                        from modules.process_post_run import is_kometa_held_for_imagemaid
+
+                        if is_kometa_held_for_imagemaid(pid):
+                            continue
                     blocker = dict(rule)
                     blocker["blocked_by"] = identifier
-                    blocker["pid"] = get_pid()
+                    blocker["pid"] = pid
                     return blocker
 
     return None
@@ -4237,6 +4253,9 @@ def start_kometa():
 
 @app.route("/stop-kometa", methods=["POST"])
 def stop_kometa():
+    from modules.process_post_run import cancel_kometa_post_run
+
+    cancel_kometa_post_run()
     _clear_pending_kometa_start()
     pid = helpers.get_kometa_pid()
     pid_file = helpers.get_kometa_pid_file()
@@ -4509,8 +4528,13 @@ def kometa_status():
                 )
         # If we're here, it likely ended; try to get a return code
         try:
-            rc = proc.wait(timeout=0.1)
-        except psutil.TimeoutExpired:
+            from modules.process_lifecycle import get_launched_process
+
+            # Share the Popen handle with the completion monitor. On POSIX,
+            # psutil.wait() would otherwise consume its child's exit status.
+            owned_proc = get_launched_process(pid)
+            rc = (owned_proc if owned_proc is not None else proc).wait(timeout=0.1)
+        except (psutil.TimeoutExpired, subprocess.TimeoutExpired):
             rc = None
         finally:
             # Clean PID if no longer an active kometa proc

@@ -155,6 +155,7 @@ from modules.process_run_context import (  # noqa: F401
 
 def maintenance_guard_loop(app_in):
     import quickstart
+    from modules.process_post_run import is_kometa_held_for_imagemaid
 
     interval = MAINTENANCE_GUARD_INTERVAL
     env_override = os.getenv("QS_MAINTENANCE_GUARD_INTERVAL")
@@ -220,7 +221,7 @@ def maintenance_guard_loop(app_in):
                         MAINTENANCE_STATE["paused_since"] = None
 
                 pending = quickstart._peek_pending_kometa_start()
-                if pending and not active and start_min is not None and end_min is not None:
+                if pending and not active and start_min is not None and end_min is not None and not imagemaid_running and not quickstart._get_active_work_blocker("kometa_run"):
                     pending = quickstart._pop_pending_kometa_start()
                     if pending:
                         start_mode = quickstart._normalize_kometa_start_mode(pending.get("start_mode"))
@@ -264,7 +265,8 @@ def maintenance_guard_loop(app_in):
                         with MAINTENANCE_STATE_LOCK:
                             was_paused = MAINTENANCE_STATE["paused"]
                             paused_since = MAINTENANCE_STATE["paused_since"]
-                        if was_paused and quickstart._resume_process_tree(proc):
+                            resumed = was_paused and not is_kometa_held_for_imagemaid(pid) and quickstart._resume_process_tree(proc)
+                        if resumed:
                             window_label = f" ({window_str})" if window_str else ""
                             helpers.ts_log(f"Plex maintenance ended{window_label}. Kometa resumed.", level="INFO")
                             paused_seconds = None
