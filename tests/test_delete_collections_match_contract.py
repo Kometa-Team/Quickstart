@@ -29,10 +29,10 @@ MOVIE = {
     "fields": {
         "managed": {"": {}, "managed": {"managed": True}, "unmanaged": {"managed": False}},
         "configured": {"": {}, "configured": {"configured": True}, "unconfigured": {"configured": False}},
-        "less": {"": {}, "5": {"less": 5}},
+        "less": {"": {}, "5": {"less": 5}, "all": {"less": "all"}},
         "ignore_empty_smart_collections": {"false": {}, "true": {"ignore_empty_smart_collections": True}},
     },
-    "controls": {"enabled": "checkbox", "managed": "select", "configured": "select", "less": "number", "ignore_empty_smart_collections": "checkbox"},
+    "controls": {"enabled": "checkbox", "managed": "select", "configured": "select", "less": "text", "ignore_empty_smart_collections": "checkbox"},
     # YAML values accepted on import, and the YAML written back. ABSENT leaves the key out.
     "yaml": {
         "managed": [None, True, False],
@@ -50,10 +50,10 @@ SHOW = {
     "fields": {
         "managed": {"": {}, "managed": {"managed": True}, "unmanaged": {"managed": False}},
         "configured": {"": {}, "configured": {"configured": True}, "unconfigured": {"configured": False}},
-        "less": {"": {}, "5": {"less": 5}},
+        "less": {"": {}, "5": {"less": 5}, "all": {"less": "all"}},
         "ignore_empty_smart_collections": {"false": {}, "true": {"ignore_empty_smart_collections": True}},
     },
-    "controls": {"enabled": "checkbox", "managed": "select", "configured": "select", "less": "number", "ignore_empty_smart_collections": "checkbox"},
+    "controls": {"enabled": "checkbox", "managed": "select", "configured": "select", "less": "text", "ignore_empty_smart_collections": "checkbox"},
     "yaml": {
         "managed": [None, True, False],
         "configured": [None, True, False],

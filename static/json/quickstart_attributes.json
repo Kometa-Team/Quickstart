@@ -325,6 +325,10 @@
           "TMDb"
         ],
         [
+          "server",
+          "Media server"
+        ],
+        [
           "plex",
           "Plex"
         ]
@@ -459,7 +463,8 @@
       "number_input": {
         "key": "delete_collections_less",
         "label": "Less Than (item count)",
-        "tooltip": "Only collections with <strong>fewer than this number of items</strong> will be deleted. Optional value which if undefined means collections will be deleted regardless of how many items they have.",
+        "allow_all": true,
+        "tooltip": "Enter a number, or <code>all</code>. Only collections with <strong>fewer than this number of items</strong> will be deleted. Optional value which if undefined means collections will be deleted regardless of how many items they have.",
         "min": 1
       },
       "tip": "Collections must match all attributes to be deleted.",
@@ -623,6 +628,11 @@
           "mal",
           "Use MyAnimeList",
           "Fetch rating from <b>MyAnimeList</b>."
+        ],
+        [
+          "tmdb",
+          "Use TMDb for Content Rating",
+          "Use the <b>TMDb</b> certification for your TMDb region."
         ],
         [
           "lock",
@@ -1641,6 +1651,10 @@
             "TVDb"
           ],
           [
+            "server",
+            "Media server"
+          ],
+          [
             "plex",
             "Plex"
           ],
@@ -1708,6 +1722,10 @@
             "TVDb"
           ],
           [
+            "server",
+            "Media server"
+          ],
+          [
             "plex",
             "Plex"
           ],
@@ -1758,6 +1776,10 @@
           [
             "tvdb",
             "TVDb"
+          ],
+          [
+            "server",
+            "Media server"
           ],
           [
             "plex",
@@ -1822,6 +1844,10 @@
             "TVDb"
           ],
           [
+            "server",
+            "Media server"
+          ],
+          [
             "plex",
             "Plex"
           ],
@@ -1880,6 +1906,10 @@
             "TVDb"
           ],
           [
+            "server",
+            "Media server"
+          ],
+          [
             "plex",
             "Plex"
           ],
@@ -1928,6 +1958,10 @@
           [
             "",
             "None"
+          ],
+          [
+            "server",
+            "Media server"
           ],
           [
             "plex",

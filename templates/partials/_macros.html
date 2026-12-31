@@ -700,10 +700,10 @@ selects=None, enable_toggle=None, tip=None, tooltip_variant='info', container_cl
                                             class="bi {% if tooltip_variant == 'danger' %}bi-exclamation-circle-fill{% else %}bi-info-circle-fill{% endif %}"></i>
                                     </span>
                                 </span>
-                                <input type="number" class="form-control"
+                                <input {% if number_input.allow_all %}type="text" pattern="[1-9][0-9]*|all"{% else %}type="number"
+                                    min="{{ number_input.min | default(1) }}"{% endif %} class="form-control"
                                     id="{{ library.id }}-attribute_{{ number_input.key }}"
                                     name="{{ library.id }}-attribute_{{ number_input.key }}"
-                                    min="{{ number_input.min | default(1) }}"
                                     value="{{ safe_number }}" data-default=""
                                     aria-describedby="{{ library.id }}-attribute_{{ number_input.key }}_text">
                             </div>
