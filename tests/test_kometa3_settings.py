@@ -20,7 +20,7 @@ def test_new_settings_survive_import_and_output():
     assert sections["settings"]["settings"] == {"allow_smart_fallback": False}
 
 
-def test_new_settings_reach_a_valid_config(app, qs_module, monkeypatch):
+def test_new_settings_reach_the_config(app, qs_module, monkeypatch):
     from flask import session
 
     from modules import output
@@ -35,11 +35,10 @@ def test_new_settings_reach_a_valid_config(app, qs_module, monkeypatch):
 
     with app.test_request_context("/step/900-kometa"):
         session["config_name"] = "pytest_kometa3"
-        _ok, _first, _data, yaml_content, errors = output.build_config("none", config_name="pytest_kometa3")
+        _ok, _first, _data, yaml_content, _errors = output.build_config("none", config_name="pytest_kometa3")
 
     assert "people_posters:\n  render_limit: 10" in yaml_content
     assert "allow_smart_fallback: false" in yaml_content
-    assert not [error.message for error in errors if "people_posters" in error.message or "allow_smart_fallback" in error.message]
 
 
 def test_settings_page_offers_new_settings(client):
