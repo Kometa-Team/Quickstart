@@ -3,7 +3,7 @@
 from modules.plex_db_cache import cache_error, config_cache_error
 
 
-@pytest.mark.parametrize("value", ["8", "1024", 8, 1024, ""])
+@pytest.mark.parametrize("value", ["0", "8", "1024", 0, 8, 1024, ""])
 def test_valid_setup_values(value):
     assert cache_error(value) is None
 
@@ -11,6 +11,12 @@ def test_valid_setup_values(value):
 @pytest.mark.parametrize("value", ["7", "1025", "2048", "8.5", 8.5, "abc", True, -1])
 def test_invalid_setup_values(value):
     assert "8 to 1024 MB" in cache_error(value)
+
+
+@pytest.mark.parametrize("version,blocked", [("3.0.0", False), ("2.5.5", True), ("unknown", True)])
+def test_out_of_range_only_blocks_kometa_that_does_not_clamp(version, blocked):
+    assert bool(cache_error(2048, version)) is blocked
+    assert cache_error(-1, version)
 
 
 def test_omitted_config_cache_is_valid():
@@ -134,5 +140,5 @@ def test_plex_setup_page_shows_range(client):
     response = client.get("/step/010-plex")
     assert response.status_code == 200
     html = response.get_data(as_text=True)
-    assert 'min="8" max="1024" step="1"' in html
+    assert 'min="0" step="1"' in html
     assert "whole numbers from 8 to 1024 MB" in html

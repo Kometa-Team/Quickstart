@@ -90,8 +90,8 @@
                 </span>
                 <input type="number" class="form-control" id="plex_db_cache" name="plex_db_cache"
                     value="{{ data['plex']['db_cache'] }}"
-                    title="Plex supports whole numbers from 8 to 1024 MB; default is 40" min="8" max="1024" step="1" aria-describedby="plex_db_cache_range">
-                <div id="plex_db_cache_range" class="form-text w-100">Plex supports whole numbers from 8 to 1024 MB.</div>
+                    title="Plex supports whole numbers from 8 to 1024 MB; default is 40, and 0 leaves the server setting alone" min="0" step="1" aria-describedby="plex_db_cache_range">
+                <div id="plex_db_cache_range" class="form-text w-100">Plex supports whole numbers from 8 to 1024 MB. 0 leaves the server's setting alone. Kometa 3.0 uses 1024 for larger values and 8 for 1 to 7.</div>
             </div>
             <div id="plexDbCache" class="status-message mb-2"></div>
         </div>

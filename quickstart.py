@@ -2179,7 +2179,7 @@ def step(name):
         if "plex_db_cache" in request.form:
             from modules.plex_db_cache import cache_error
 
-            cache_issue = cache_error(request.form.get("plex_db_cache"))
+            cache_issue = cache_error(request.form.get("plex_db_cache"), helpers.get_kometa_local_version(helpers.get_kometa_root_path()))
             if cache_issue:
                 validation_errors.append(cache_issue)
         save_source, save_source_name = persistence.extract_names(request.referrer or name)
@@ -2772,7 +2772,7 @@ def step(name):
                     yaml_content = _dump_yaml_text(config_data)
             from modules.plex_db_cache import config_cache_error
 
-            cache_issue = config_cache_error(importer.load_yaml_config(yaml_content))
+            cache_issue = config_cache_error(importer.load_yaml_config(yaml_content), helpers.get_kometa_local_version(helpers.get_kometa_root_path()))
             if cache_issue:
                 validation_errors = list(validation_errors or []) + [cache_issue]
                 validation_error = cache_issue
