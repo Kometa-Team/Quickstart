@@ -426,7 +426,7 @@ services:
 ### Windows:
 
 
-1.  Ensure Git and Python are installed.
+1.  Ensure Git and Python 3.12 or newer are installed.
 
 Git: https://git-scm.com/book/en/v2/Getting-Started-Installing-Git
 
@@ -459,7 +459,7 @@ python quickstart.py
 ### Linux/Mac:
 
 
-1.  Ensure Git and Python are installed.
+1.  Ensure Git and Python 3.12 or newer are installed.
 
 Git: https://git-scm.com/book/en/v2/Getting-Started-Installing-Git
 

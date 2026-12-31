@@ -32,6 +32,8 @@ import platform
 import sys
 from dataclasses import dataclass
 
+from modules.python_floor import MIN_PYTHON, MIN_PYTHON_TEXT
+
 
 @dataclass(frozen=True)
 class PreflightCheck:
@@ -213,6 +215,10 @@ def enforce_preflight(exit_code: int = 1) -> None:
     """Run all checks; if any fail, print the friendly message to
     stderr and `sys.exit(exit_code)`. Called from quickstart.py's
     top-level import block, so it must be self-contained."""
+    if sys.version_info < MIN_PYTHON:
+        sys.stderr.write(f"Quickstart needs Python {MIN_PYTHON_TEXT} or newer, the same as Kometa. This is Python {platform.python_version()} ({sys.executable}).\n")
+        sys.stderr.flush()
+        sys.exit(exit_code)
     failures = run_preflight_checks()
     if not failures:
         return
