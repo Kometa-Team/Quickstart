@@ -7,6 +7,14 @@
     "plex": {
       "$ref": "#/definitions/plex-server"
     },
+    "media_servers": {
+      "description": "Named media servers. A library selects one with server. Libraries that omit server use plex.",
+      "type": "object",
+      "minProperties": 1,
+      "additionalProperties": {
+        "$ref": "#/definitions/media-server"
+      }
+    },
     "tmdb": {
       "$ref": "#/definitions/tmdb-api"
     },
@@ -40,9 +48,20 @@
     "sonarr": {
       "$ref": "#/definitions/sonarr-api"
     },
-    "seerr": {"$ref": "#/definitions/seerr-api"},
+    "seerr": {
+      "$ref": "#/definitions/seerr-api"
+    },
     "radarr": {
       "$ref": "#/definitions/radarr-api"
+    },
+    "lidarr": {
+      "$ref": "#/definitions/lidarr-api"
+    },
+    "lastfm": {
+      "$ref": "#/definitions/lastfm-api"
+    },
+    "ytmusic": {
+      "$ref": "#/definitions/ytmusic-api"
     },
     "settings": {
       "$ref": "#/definitions/settings"
@@ -62,6 +81,9 @@
     "listrr": {
       "$ref": "#/definitions/listrr-api"
     },
+    "wetrakr": {
+      "$ref": "#/definitions/wetrakr-api"
+    },
     "serializd": {
       "$ref": "#/definitions/serializd-api"
     },
@@ -71,12 +93,17 @@
     "github": {
       "$ref": "#/definitions/github-api"
     },
+    "people_posters": {
+      "$ref": "#/definitions/people-posters"
+    },
     "playlist_files": {
       "$ref": "#/definitions/playlist-path"
+    },
+    "simkl": {
+      "$ref": "#/definitions/simkl-api"
     }
   },
   "required": [
-    "plex",
     "tmdb"
   ],
   "definitions": {
@@ -84,76 +111,32 @@
       "type": "object",
       "additionalProperties": false,
       "properties": {
-        "standard": {
-          "$ref": "#/definitions/seerr-request-overrides"
-        },
-        "4k": {
-          "$ref": "#/definitions/seerr-request-overrides"
-        }
+        "standard": { "$ref": "#/definitions/seerr-request-overrides" },
+        "4k": { "$ref": "#/definitions/seerr-request-overrides" }
       }
     },
     "seerr-request-overrides": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
-        "server_id": {
-          "type": "integer",
-          "minimum": 1
-        },
-        "quality_profile": {
-          "oneOf": [
-            {
-              "type": "integer",
-              "minimum": 1
-            },
-            {
-              "type": "string",
-              "minLength": 1
-            }
-          ]
-        },
-        "root_folder": {
-          "type": "string",
-          "minLength": 1
-        }
+        "server_id": { "type": "integer", "minimum": 1 },
+        "quality_profile": { "oneOf": [{ "type": "integer", "minimum": 1 }, { "type": "string", "minLength": 1 }] },
+        "root_folder": { "type": "string", "minLength": 1 }
       }
     },
-    "seerr-api": {
-      "type": "object",
-      "additionalProperties": false,
-      "properties": {
-        "url": {
-          "type": "string",
-          "format": "uri",
-          "pattern": "^(https?)://"
+    "schedule": {
+      "oneOf": [
+        {
+          "type": "string"
         },
-        "apikey": {
-          "type": "string",
-          "minLength": 1
+        {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "string"
+          }
         }
-      },
-      "required": [
-        "url",
-        "apikey"
-      ],
-      "title": "seerr"
-    },
-    "seerr-api-lib": {
-      "type": "object",
-      "additionalProperties": false,
-      "properties": {
-        "url": {
-          "type": "string",
-          "format": "uri",
-          "pattern": "^(https?)://"
-        },
-        "apikey": {
-          "type": "string",
-          "minLength": 1
-        }
-      },
-      "required": [],
-      "title": "seerr"
+      ]
     },
     "mass-metadata-source": {
       "oneOf": [
@@ -193,7 +176,7 @@
           "type": "object",
           "properties": {
             "schedule": {
-              "type": "string"
+              "$ref": "#/definitions/schedule"
             },
             "source": {
               "$ref": "#/definitions/mass-metadata-source"
@@ -237,7 +220,7 @@
           "type": "object",
           "properties": {
             "schedule": {
-              "type": "string"
+              "$ref": "#/definitions/schedule"
             },
             "mode": {
               "type": "string",
@@ -271,7 +254,7 @@
           "type": "object",
           "properties": {
             "schedule": {
-              "type": "string"
+              "$ref": "#/definitions/schedule"
             },
             "severity": {
               "type": "string",
@@ -311,7 +294,7 @@
           "type": "object",
           "properties": {
             "schedule": {
-              "type": "string"
+              "$ref": "#/definitions/schedule"
             },
             "source": {
               "oneOf": [
@@ -347,7 +330,7 @@
       ]
     },
     "plex-server": {
-      "description": "Describes the primary Plex server to which Kometa can connect.\nThis attribute is REQUIRED.  It can be overridden at the library level.",
+      "description": "Plex server used by libraries that do not set server.\nProvide a URL and token here, on the library, or with a media_servers entry of type plex. Omit this block when every library selects another server.",
       "type": "object",
       "additionalProperties": false,
       "properties": {
@@ -381,10 +364,19 @@
           "minimum": 0
         },
         "db_cache": {
-          "description": "Sets DB Cache value for this Plex server in MB",
+          "description": "Sets DB Cache value for this Plex server in MB. Plex accepts 8 to 1024; Kometa uses 1024 for a larger value and 8 for a smaller one. 0 leaves the server's setting alone.",
           "oneOf": [
             {
-              "type": "integer"
+              "type": "integer",
+              "anyOf": [
+                {
+                  "const": 0
+                },
+                {
+                  "minimum": 8,
+                  "maximum": 1024
+                }
+              ]
             },
             {
               "type": "string",
@@ -425,6 +417,109 @@
       ],
       "title": "plex"
     },
+    "media-server": {
+      "description": "A named media server. type selects the server. A library uses the name with server.",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "type": {
+          "description": "Media server type.",
+          "type": "string",
+          "enum": ["plex", "silo", "jellyfin", "emby"]
+        },
+        "url": {
+          "description": "Server URL. For Silo, /api/v2 is added when the URL does not already end with it.",
+          "type": "string",
+          "format": "uri",
+          "pattern": "^(https?)://"
+        },
+        "token": {
+          "description": "Bearer session token or API key.",
+          "type": "string",
+          "minLength": 1
+        },
+        "timeout": {
+          "description": "Connection timeout in seconds.",
+          "type": "integer",
+          "minimum": 0
+        },
+        "verify_ssl": {
+          "description": "Turn SSL verification on or off for this server.",
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "db_cache": {
+          "description": "Plex database cache size in MB. Used when type is plex. Plex accepts 8 to 1024; Kometa uses 1024 for a larger value and 8 for a smaller one. 0 leaves the server's setting alone.",
+          "oneOf": [
+            {
+              "type": "integer",
+              "anyOf": [
+                {
+                  "const": 0
+                },
+                {
+                  "minimum": 8,
+                  "maximum": 1024
+                }
+              ]
+            },
+            {
+              "type": "string",
+              "pattern": "^$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "profile_name": {
+          "description": "Silo profile name, matched case-insensitively against profiles available to the token. Set either profile_name or profile_id, not both. Duplicate names require profile_id.",
+          "type": "string",
+          "pattern": "\\S"
+        },
+        "profile_id": {
+          "description": "Silo profile id. Catalog reads send it as the X-Profile-Id header. Set either profile_id or profile_name, not both.",
+          "type": "string",
+          "minLength": 1
+        },
+        "pace_requests": {
+          "description": "Silo only. Space requests at least 0.5 seconds apart to reduce rate-limit responses. Disabled by default; automatic 429 retries remain enabled.",
+          "type": "boolean",
+          "default": false
+        },
+        "user": {
+          "description": "Jellyfin or Emby user id. Catalog and playlist calls use this user. When omitted, Kometa uses the first administrator.",
+          "type": "string",
+          "minLength": 1
+        },
+        "clean_bundles": {
+          "description": "Plex only. Run Clean Bundles on this server after its libraries are processed: true, false or a schedule option. Overrides the global plex block.",
+          "type": ["boolean", "string"]
+        },
+        "empty_trash": {
+          "description": "Plex only. Run Empty Trash on this server's libraries after they are processed: true, false or a schedule option. Overrides the global plex block.",
+          "type": ["boolean", "string"]
+        },
+        "optimize": {
+          "description": "Plex only. Run Optimize Database on this server after its libraries are processed: true, false or a schedule option. Overrides the global plex block.",
+          "type": ["boolean", "string"]
+        },
+        "collection_scope": {
+          "description": "Jellyfin or Emby only. How libraries on this server share collections with the same name: shared (one collection; each library manages only its own items in it) or library (each library keeps its own collection, named '<name> (<library>)').",
+          "type": "string",
+          "enum": ["shared", "library"],
+          "default": "shared"
+        }
+      },
+      "required": ["type", "url", "token"],
+      "title": "media-server"
+    },
     "plex-server-lib": {
       "description": "Describes the Plex server where this library is found.",
       "type": "object",
@@ -460,10 +555,19 @@
           "minimum": 0
         },
         "db_cache": {
-          "description": "Sets DB Cache value for this Plex server in MB",
+          "description": "Sets DB Cache value for this Plex server in MB. Plex accepts 8 to 1024; Kometa uses 1024 for a larger value and 8 for a smaller one. 0 leaves the server's setting alone.",
           "oneOf": [
             {
-              "type": "integer"
+              "type": "integer",
+              "anyOf": [
+                {
+                  "const": 0
+                },
+                {
+                  "minimum": 8,
+                  "maximum": 1024
+                }
+              ]
             },
             {
               "type": "string",
@@ -506,6 +610,8 @@
       "type": "object",
       "additionalProperties": false,
       "properties": {
+        "access_token": {"type": "string", "description": "TMDb v4 API Read Access Token, used only for TMDb list_export"},
+        "authorization": {"type": "object", "description": "TMDb user authorization saved after the first TMDb list export", "properties": {"access_token": {"type": "string"}, "account_id": {"type": "string"}}, "additionalProperties": false},
         "apikey": {
           "anyOf": [
             {
@@ -1144,6 +1250,19 @@
       "required": [],
       "title": "omdb"
     },
+    "lastfm-api": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "apikey": {"type": ["string", "null"]}
+      },
+      "title": "lastfm"
+    },
+    "ytmusic-api": {
+      "type": "object",
+      "additionalProperties": false,
+      "title": "ytmusic"
+    },
     "mdblist-api": {
       "type": "object",
       "additionalProperties": false,
@@ -1235,6 +1354,24 @@
       "required": [],
       "title": "listrr"
     },
+    "wetrakr-api": {
+      "type": "object",
+      "additionalProperties": true,
+      "properties": {
+        "client_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [],
+      "title": "wetrakr"
+    },
     "floppy-api": {
       "type": "object",
       "additionalProperties": false,
@@ -1280,17 +1417,97 @@
       "required": [],
       "title": "github"
     },
+    "people-posters": {
+      "description": "Where Kometa gets People Poster source images and how it caches the posters it generates from them.",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "original_repo": {
+          "description": "GitHub repository (owner/name) holding the original person photographs, used as-is for the original style.",
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$",
+          "default": "Kometa-Team/People-Images-1500"
+        },
+        "transparent_repo": {
+          "description": "GitHub repository (owner/name) holding the transparent person images that styled posters are generated from.",
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$",
+          "default": "Kometa-Team/People-Images-transparent-1500"
+        },
+        "branch": {
+          "description": "Branch to read from both repositories. Leave blank to use each repository's default branch.",
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "prune_days": {
+          "description": "Delete cached posters and source images that have not been used for this many days. 0 keeps them forever.",
+          "type": "integer",
+          "minimum": 0,
+          "default": 90
+        },
+        "render_limit": {
+          "description": "Maximum number of posters to generate in one run; the rest are generated on later runs. 0 means no limit.",
+          "type": "integer",
+          "minimum": 0,
+          "default": 250
+        }
+      },
+      "required": [],
+      "title": "people_posters"
+    },
     "simkl-api": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
-        "user_token": {
+        "force_refresh": {
+          "type": "boolean",
+          "description": "Always refresh the AUTH V2 token before authentication."
+        },
+        "refresh_token": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Simkl AUTH V2 refresh token. Kometa automatically refreshes and saves access-token data."
+        },
+        "access_token": {
+          "type": "string",
+          "description": "Managed by Kometa; do not set manually."
+        },
+        "token_type": {
           "type": "string"
+        },
+        "expires_in": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "access_token_expires_at": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "refresh_token_expires_at": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "scope": {
+          "type": "string"
+        },
+        "user_token": {
+          "type": "string",
+          "description": "Obsolete AUTH V1 credential; replace with a new AUTH V2 refresh_token."
         }
       },
-      "required": [
-        "user_token"
-      ],
+      "required": [],
       "title": "simkl"
     },
     "ntfy-api": {
@@ -1523,6 +1740,40 @@
       },
       "required": [],
       "title": "anidb"
+    },
+    "seerr-api": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "url": {
+          "type": "string",
+          "format": "uri",
+          "pattern": "^(https?)://"
+        },
+        "apikey": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": ["url", "apikey"],
+      "title": "seerr"
+    },
+    "seerr-api-lib": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "url": {
+          "type": "string",
+          "format": "uri",
+          "pattern": "^(https?)://"
+        },
+        "apikey": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": [],
+      "title": "seerr"
     },
     "sonarr-api": {
       "type": "object",
@@ -1773,6 +2024,35 @@
       },
       "title": "sonarr"
     },
+    "lidarr-api": {
+      "$ref": "#/definitions/lidarr-config"
+    },
+    "lidarr-api-lib": {
+      "$ref": "#/definitions/lidarr-config"
+    },
+    "lidarr-config": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "url": {"type": ["string", "null"]},
+        "token": {"type": ["string", "null"]},
+        "add_missing": {"type": "boolean"},
+        "add_existing": {"type": "boolean"},
+        "upgrade_existing": {"type": "boolean"},
+        "monitor_existing": {"type": "boolean"},
+        "ignore_cache": {"type": "boolean"},
+        "root_folder_path": {"type": ["string", "null"]},
+        "monitor": {"type": "string", "enum": ["all", "future", "missing", "existing", "first", "latest", "none"]},
+        "monitor_new_albums": {"type": "string", "enum": ["all", "none", "new"]},
+        "quality_profile": {"type": ["string", "integer", "null"]},
+        "tag": {"type": ["string", "array", "null"], "items": {"type": "string"}},
+        "search": {"type": "boolean"},
+        "lidarr_path": {"type": ["string", "null"]},
+        "plex_path": {"type": ["string", "null"]}
+      },
+      "required": [],
+      "title": "lidarr"
+    },
     "radarr-api": {
       "type": "object",
       "additionalProperties": false,
@@ -2010,6 +2290,7 @@
         "asset_directory": {
           "description": "Used to define where local assets are located.\nSpecify the directories where assets (posters, backgrounds, etc) are located.",
           "anyOf": [
+            {"type": "object", "properties": {"movies": {"anyOf": [{"type": "string"}, {"type": "array", "items": {"type": "string"}}, {"type": "null"}]}, "shows": {"anyOf": [{"type": "string"}, {"type": "array", "items": {"type": "string"}}, {"type": "null"}]}, "music": {"anyOf": [{"type": "string"}, {"type": "array", "items": {"type": "string"}}, {"type": "null"}]}, "collections": {"anyOf": [{"type": "string"}, {"type": "array", "items": {"type": "string"}}, {"type": "null"}]}}, "additionalProperties": false},
             {
               "type": "string"
             },
@@ -2068,6 +2349,33 @@
             "sync",
             "append"
           ]
+        },
+        "threading": {
+          "description": "Used to control Kometa's shared thread pool for concurrent processing.\nControls the shared thread pool Kometa uses to run some work concurrently instead of one call at a time.",
+          "type": "object",
+          "properties": {
+            "workers": {
+              "description": "Number of worker threads in the shared thread pool.",
+              "type": "integer",
+              "minimum": 1
+            },
+            "prefetch_collection_children": {
+              "description": "Defers a sync-enabled collection's \"what to remove\" lookup, and Plex item-reload batching in the operations and overlay loops, to the thread pool instead of blocking the main collection loop.",
+              "type": "boolean"
+            },
+            "tmdb_pages": {
+              "type": "string"
+            },
+            "parallel_sources": {
+              "type": "boolean"
+            }
+          },
+          "additionalProperties": false
+        },
+        "allow_smart_fallback": {
+          "type": "boolean",
+          "default": true,
+          "description": "Allow smart_filter and smart_label definitions to fall back to ordinary collections on servers without native support for their rules. Set false to skip these definitions with a warning. Can be overridden in library settings."
         },
         "minimum_items": {
           "description": "Used to control minimum items requires to build a collection/playlist.\nSet the minimum number of items that must be found in order to build or update a collection/playlist.",
@@ -2169,7 +2477,7 @@
           "type": "boolean"
         },
         "show_options": {
-          "description": "Used to show attribute options from plex.\nWhile show_options is true the available options for an attribute when using plex_search, smart_filter or filters will be shown. i.e. a smart_filter on the genre attribute will return all of the attributes within the specified library.",
+          "description": "Used to show attribute options from plex.\nWhile show_options is true the available options for an attribute when using library_search, smart_filter or filters will be shown. i.e. a smart_filter on the genre attribute will return all of the attributes within the specified library.",
           "type": "boolean"
         },
         "show_missing": {
@@ -2639,10 +2947,11 @@
           ]
         },
         "schedule": {
-          "type": "string"
+          "$ref": "#/definitions/schedule"
         },
         "asset_directory": {
           "oneOf": [
+            {"type": "object", "properties": {"movies": {"anyOf": [{"type": "string"}, {"type": "array", "items": {"type": "string"}}, {"type": "null"}]}, "shows": {"anyOf": [{"type": "string"}, {"type": "array", "items": {"type": "string"}}, {"type": "null"}]}, "music": {"anyOf": [{"type": "string"}, {"type": "array", "items": {"type": "string"}}, {"type": "null"}]}, "collections": {"anyOf": [{"type": "string"}, {"type": "array", "items": {"type": "string"}}, {"type": "null"}]}}, "additionalProperties": false},
             {
               "type": "string"
             },
@@ -2732,10 +3041,11 @@
           ]
         },
         "schedule": {
-          "type": "string"
+          "$ref": "#/definitions/schedule"
         },
         "asset_directory": {
           "oneOf": [
+            {"type": "object", "properties": {"movies": {"anyOf": [{"type": "string"}, {"type": "array", "items": {"type": "string"}}, {"type": "null"}]}, "shows": {"anyOf": [{"type": "string"}, {"type": "array", "items": {"type": "string"}}, {"type": "null"}]}, "music": {"anyOf": [{"type": "string"}, {"type": "array", "items": {"type": "string"}}, {"type": "null"}]}, "collections": {"anyOf": [{"type": "string"}, {"type": "array", "items": {"type": "string"}}, {"type": "null"}]}}, "additionalProperties": false},
             {
               "type": "string"
             },
@@ -3898,14 +4208,16 @@
           "type": "string",
           "enum": [
             "tmdb",
+            "server",
             "plex"
           ]
         },
         "schedule": {
-          "type": "string"
+          "$ref": "#/definitions/schedule"
         },
         "asset_directory": {
           "oneOf": [
+            {"type": "object", "properties": {"movies": {"anyOf": [{"type": "string"}, {"type": "array", "items": {"type": "string"}}, {"type": "null"}]}, "shows": {"anyOf": [{"type": "string"}, {"type": "array", "items": {"type": "string"}}, {"type": "null"}]}, "music": {"anyOf": [{"type": "string"}, {"type": "array", "items": {"type": "string"}}, {"type": "null"}]}, "collections": {"anyOf": [{"type": "string"}, {"type": "array", "items": {"type": "string"}}, {"type": "null"}]}}, "additionalProperties": false},
             {
               "type": "string"
             },
@@ -3973,14 +4285,16 @@
           "type": "string",
           "enum": [
             "tmdb",
+            "server",
             "plex"
           ]
         },
         "schedule": {
-          "type": "string"
+          "$ref": "#/definitions/schedule"
         },
         "asset_directory": {
           "oneOf": [
+            {"type": "object", "properties": {"movies": {"anyOf": [{"type": "string"}, {"type": "array", "items": {"type": "string"}}, {"type": "null"}]}, "shows": {"anyOf": [{"type": "string"}, {"type": "array", "items": {"type": "string"}}, {"type": "null"}]}, "music": {"anyOf": [{"type": "string"}, {"type": "array", "items": {"type": "string"}}, {"type": "null"}]}, "collections": {"anyOf": [{"type": "string"}, {"type": "array", "items": {"type": "string"}}, {"type": "null"}]}}, "additionalProperties": false},
             {
               "type": "string"
             },
@@ -4010,10 +4324,11 @@
           ]
         },
         "schedule": {
-          "type": "string"
+          "$ref": "#/definitions/schedule"
         },
         "asset_directory": {
           "oneOf": [
+            {"type": "object", "properties": {"movies": {"anyOf": [{"type": "string"}, {"type": "array", "items": {"type": "string"}}, {"type": "null"}]}, "shows": {"anyOf": [{"type": "string"}, {"type": "array", "items": {"type": "string"}}, {"type": "null"}]}, "music": {"anyOf": [{"type": "string"}, {"type": "array", "items": {"type": "string"}}, {"type": "null"}]}, "collections": {"anyOf": [{"type": "string"}, {"type": "array", "items": {"type": "string"}}, {"type": "null"}]}}, "additionalProperties": false},
             {
               "type": "string"
             },
@@ -4045,10 +4360,11 @@
           ]
         },
         "schedule": {
-          "type": "string"
+          "$ref": "#/definitions/schedule"
         },
         "asset_directory": {
           "oneOf": [
+            {"type": "object", "properties": {"movies": {"anyOf": [{"type": "string"}, {"type": "array", "items": {"type": "string"}}, {"type": "null"}]}, "shows": {"anyOf": [{"type": "string"}, {"type": "array", "items": {"type": "string"}}, {"type": "null"}]}, "music": {"anyOf": [{"type": "string"}, {"type": "array", "items": {"type": "string"}}, {"type": "null"}]}, "collections": {"anyOf": [{"type": "string"}, {"type": "array", "items": {"type": "string"}}, {"type": "null"}]}}, "additionalProperties": false},
             {
               "type": "string"
             },
@@ -4077,10 +4393,11 @@
           "type": "string"
         },
         "schedule": {
-          "type": "string"
+          "$ref": "#/definitions/schedule"
         },
         "asset_directory": {
           "oneOf": [
+            {"type": "object", "properties": {"movies": {"anyOf": [{"type": "string"}, {"type": "array", "items": {"type": "string"}}, {"type": "null"}]}, "shows": {"anyOf": [{"type": "string"}, {"type": "array", "items": {"type": "string"}}, {"type": "null"}]}, "music": {"anyOf": [{"type": "string"}, {"type": "array", "items": {"type": "string"}}, {"type": "null"}]}, "collections": {"anyOf": [{"type": "string"}, {"type": "array", "items": {"type": "string"}}, {"type": "null"}]}}, "additionalProperties": false},
             {
               "type": "string"
             },
@@ -4106,10 +4423,11 @@
           "type": "string"
         },
         "schedule": {
-          "type": "string"
+          "$ref": "#/definitions/schedule"
         },
         "asset_directory": {
           "oneOf": [
+            {"type": "object", "properties": {"movies": {"anyOf": [{"type": "string"}, {"type": "array", "items": {"type": "string"}}, {"type": "null"}]}, "shows": {"anyOf": [{"type": "string"}, {"type": "array", "items": {"type": "string"}}, {"type": "null"}]}, "music": {"anyOf": [{"type": "string"}, {"type": "array", "items": {"type": "string"}}, {"type": "null"}]}, "collections": {"anyOf": [{"type": "string"}, {"type": "array", "items": {"type": "string"}}, {"type": "null"}]}}, "additionalProperties": false},
             {
               "type": "string"
             },
@@ -4138,10 +4456,11 @@
           "type": "string"
         },
         "schedule": {
-          "type": "string"
+          "$ref": "#/definitions/schedule"
         },
         "asset_directory": {
           "oneOf": [
+            {"type": "object", "properties": {"movies": {"anyOf": [{"type": "string"}, {"type": "array", "items": {"type": "string"}}, {"type": "null"}]}, "shows": {"anyOf": [{"type": "string"}, {"type": "array", "items": {"type": "string"}}, {"type": "null"}]}, "music": {"anyOf": [{"type": "string"}, {"type": "array", "items": {"type": "string"}}, {"type": "null"}]}, "collections": {"anyOf": [{"type": "string"}, {"type": "array", "items": {"type": "string"}}, {"type": "null"}]}}, "additionalProperties": false},
             {
               "type": "string"
             },
@@ -4170,10 +4489,11 @@
           "type": "string"
         },
         "schedule": {
-          "type": "string"
+          "$ref": "#/definitions/schedule"
         },
         "asset_directory": {
           "oneOf": [
+            {"type": "object", "properties": {"movies": {"anyOf": [{"type": "string"}, {"type": "array", "items": {"type": "string"}}, {"type": "null"}]}, "shows": {"anyOf": [{"type": "string"}, {"type": "array", "items": {"type": "string"}}, {"type": "null"}]}, "music": {"anyOf": [{"type": "string"}, {"type": "array", "items": {"type": "string"}}, {"type": "null"}]}, "collections": {"anyOf": [{"type": "string"}, {"type": "array", "items": {"type": "string"}}, {"type": "null"}]}}, "additionalProperties": false},
             {
               "type": "string"
             },
@@ -4202,10 +4522,11 @@
           "type": "string"
         },
         "schedule": {
-          "type": "string"
+          "$ref": "#/definitions/schedule"
         },
         "asset_directory": {
           "oneOf": [
+            {"type": "object", "properties": {"movies": {"anyOf": [{"type": "string"}, {"type": "array", "items": {"type": "string"}}, {"type": "null"}]}, "shows": {"anyOf": [{"type": "string"}, {"type": "array", "items": {"type": "string"}}, {"type": "null"}]}, "music": {"anyOf": [{"type": "string"}, {"type": "array", "items": {"type": "string"}}, {"type": "null"}]}, "collections": {"anyOf": [{"type": "string"}, {"type": "array", "items": {"type": "string"}}, {"type": "null"}]}}, "additionalProperties": false},
             {
               "type": "string"
             },
@@ -4233,10 +4554,11 @@
           "pattern": "^(https?)://"
         },
         "schedule": {
-          "type": "string"
+          "$ref": "#/definitions/schedule"
         },
         "asset_directory": {
           "oneOf": [
+            {"type": "object", "properties": {"movies": {"anyOf": [{"type": "string"}, {"type": "array", "items": {"type": "string"}}, {"type": "null"}]}, "shows": {"anyOf": [{"type": "string"}, {"type": "array", "items": {"type": "string"}}, {"type": "null"}]}, "music": {"anyOf": [{"type": "string"}, {"type": "array", "items": {"type": "string"}}, {"type": "null"}]}, "collections": {"anyOf": [{"type": "string"}, {"type": "array", "items": {"type": "string"}}, {"type": "null"}]}}, "additionalProperties": false},
             {
               "type": "string"
             },
@@ -4264,10 +4586,11 @@
           "pattern": "^(https?)://"
         },
         "schedule": {
-          "type": "string"
+          "$ref": "#/definitions/schedule"
         },
         "asset_directory": {
           "oneOf": [
+            {"type": "object", "properties": {"movies": {"anyOf": [{"type": "string"}, {"type": "array", "items": {"type": "string"}}, {"type": "null"}]}, "shows": {"anyOf": [{"type": "string"}, {"type": "array", "items": {"type": "string"}}, {"type": "null"}]}, "music": {"anyOf": [{"type": "string"}, {"type": "array", "items": {"type": "string"}}, {"type": "null"}]}, "collections": {"anyOf": [{"type": "string"}, {"type": "array", "items": {"type": "string"}}, {"type": "null"}]}}, "additionalProperties": false},
             {
               "type": "string"
             },
@@ -4298,10 +4621,11 @@
           "pattern": "^(https?)://"
         },
         "schedule": {
-          "type": "string"
+          "$ref": "#/definitions/schedule"
         },
         "asset_directory": {
           "oneOf": [
+            {"type": "object", "properties": {"movies": {"anyOf": [{"type": "string"}, {"type": "array", "items": {"type": "string"}}, {"type": "null"}]}, "shows": {"anyOf": [{"type": "string"}, {"type": "array", "items": {"type": "string"}}, {"type": "null"}]}, "music": {"anyOf": [{"type": "string"}, {"type": "array", "items": {"type": "string"}}, {"type": "null"}]}, "collections": {"anyOf": [{"type": "string"}, {"type": "array", "items": {"type": "string"}}, {"type": "null"}]}}, "additionalProperties": false},
             {
               "type": "string"
             },
@@ -4332,10 +4656,11 @@
           "pattern": "^(https?)://"
         },
         "schedule": {
-          "type": "string"
+          "$ref": "#/definitions/schedule"
         },
         "asset_directory": {
           "oneOf": [
+            {"type": "object", "properties": {"movies": {"anyOf": [{"type": "string"}, {"type": "array", "items": {"type": "string"}}, {"type": "null"}]}, "shows": {"anyOf": [{"type": "string"}, {"type": "array", "items": {"type": "string"}}, {"type": "null"}]}, "music": {"anyOf": [{"type": "string"}, {"type": "array", "items": {"type": "string"}}, {"type": "null"}]}, "collections": {"anyOf": [{"type": "string"}, {"type": "array", "items": {"type": "string"}}, {"type": "null"}]}}, "additionalProperties": false},
             {
               "type": "string"
             },
@@ -4364,10 +4689,11 @@
           "type": "string"
         },
         "schedule": {
-          "type": "string"
+          "$ref": "#/definitions/schedule"
         },
         "asset_directory": {
           "oneOf": [
+            {"type": "object", "properties": {"movies": {"anyOf": [{"type": "string"}, {"type": "array", "items": {"type": "string"}}, {"type": "null"}]}, "shows": {"anyOf": [{"type": "string"}, {"type": "array", "items": {"type": "string"}}, {"type": "null"}]}, "music": {"anyOf": [{"type": "string"}, {"type": "array", "items": {"type": "string"}}, {"type": "null"}]}, "collections": {"anyOf": [{"type": "string"}, {"type": "array", "items": {"type": "string"}}, {"type": "null"}]}}, "additionalProperties": false},
             {
               "type": "string"
             },
@@ -4393,10 +4719,11 @@
           "type": "string"
         },
         "schedule": {
-          "type": "string"
+          "$ref": "#/definitions/schedule"
         },
         "asset_directory": {
           "oneOf": [
+            {"type": "object", "properties": {"movies": {"anyOf": [{"type": "string"}, {"type": "array", "items": {"type": "string"}}, {"type": "null"}]}, "shows": {"anyOf": [{"type": "string"}, {"type": "array", "items": {"type": "string"}}, {"type": "null"}]}, "music": {"anyOf": [{"type": "string"}, {"type": "array", "items": {"type": "string"}}, {"type": "null"}]}, "collections": {"anyOf": [{"type": "string"}, {"type": "array", "items": {"type": "string"}}, {"type": "null"}]}}, "additionalProperties": false},
             {
               "type": "string"
             },
@@ -4425,10 +4752,11 @@
           "type": "string"
         },
         "schedule": {
-          "type": "string"
+          "$ref": "#/definitions/schedule"
         },
         "asset_directory": {
           "oneOf": [
+            {"type": "object", "properties": {"movies": {"anyOf": [{"type": "string"}, {"type": "array", "items": {"type": "string"}}, {"type": "null"}]}, "shows": {"anyOf": [{"type": "string"}, {"type": "array", "items": {"type": "string"}}, {"type": "null"}]}, "music": {"anyOf": [{"type": "string"}, {"type": "array", "items": {"type": "string"}}, {"type": "null"}]}, "collections": {"anyOf": [{"type": "string"}, {"type": "array", "items": {"type": "string"}}, {"type": "null"}]}}, "additionalProperties": false},
             {
               "type": "string"
             },
@@ -4457,10 +4785,11 @@
           "type": "string"
         },
         "schedule": {
-          "type": "string"
+          "$ref": "#/definitions/schedule"
         },
         "asset_directory": {
           "oneOf": [
+            {"type": "object", "properties": {"movies": {"anyOf": [{"type": "string"}, {"type": "array", "items": {"type": "string"}}, {"type": "null"}]}, "shows": {"anyOf": [{"type": "string"}, {"type": "array", "items": {"type": "string"}}, {"type": "null"}]}, "music": {"anyOf": [{"type": "string"}, {"type": "array", "items": {"type": "string"}}, {"type": "null"}]}, "collections": {"anyOf": [{"type": "string"}, {"type": "array", "items": {"type": "string"}}, {"type": "null"}]}}, "additionalProperties": false},
             {
               "type": "string"
             },
@@ -4489,10 +4818,11 @@
           "type": "string"
         },
         "schedule": {
-          "type": "string"
+          "$ref": "#/definitions/schedule"
         },
         "asset_directory": {
           "oneOf": [
+            {"type": "object", "properties": {"movies": {"anyOf": [{"type": "string"}, {"type": "array", "items": {"type": "string"}}, {"type": "null"}]}, "shows": {"anyOf": [{"type": "string"}, {"type": "array", "items": {"type": "string"}}, {"type": "null"}]}, "music": {"anyOf": [{"type": "string"}, {"type": "array", "items": {"type": "string"}}, {"type": "null"}]}, "collections": {"anyOf": [{"type": "string"}, {"type": "array", "items": {"type": "string"}}, {"type": "null"}]}}, "additionalProperties": false},
             {
               "type": "string"
             },
@@ -4518,10 +4848,11 @@
           "type": "string"
         },
         "schedule": {
-          "type": "string"
+          "$ref": "#/definitions/schedule"
         },
         "asset_directory": {
           "oneOf": [
+            {"type": "object", "properties": {"movies": {"anyOf": [{"type": "string"}, {"type": "array", "items": {"type": "string"}}, {"type": "null"}]}, "shows": {"anyOf": [{"type": "string"}, {"type": "array", "items": {"type": "string"}}, {"type": "null"}]}, "music": {"anyOf": [{"type": "string"}, {"type": "array", "items": {"type": "string"}}, {"type": "null"}]}, "collections": {"anyOf": [{"type": "string"}, {"type": "array", "items": {"type": "string"}}, {"type": "null"}]}}, "additionalProperties": false},
             {
               "type": "string"
             },
@@ -4550,10 +4881,11 @@
           "type": "string"
         },
         "schedule": {
-          "type": "string"
+          "$ref": "#/definitions/schedule"
         },
         "asset_directory": {
           "oneOf": [
+            {"type": "object", "properties": {"movies": {"anyOf": [{"type": "string"}, {"type": "array", "items": {"type": "string"}}, {"type": "null"}]}, "shows": {"anyOf": [{"type": "string"}, {"type": "array", "items": {"type": "string"}}, {"type": "null"}]}, "music": {"anyOf": [{"type": "string"}, {"type": "array", "items": {"type": "string"}}, {"type": "null"}]}, "collections": {"anyOf": [{"type": "string"}, {"type": "array", "items": {"type": "string"}}, {"type": "null"}]}}, "additionalProperties": false},
             {
               "type": "string"
             },
@@ -4582,10 +4914,11 @@
           "type": "string"
         },
         "schedule": {
-          "type": "string"
+          "$ref": "#/definitions/schedule"
         },
         "asset_directory": {
           "oneOf": [
+            {"type": "object", "properties": {"movies": {"anyOf": [{"type": "string"}, {"type": "array", "items": {"type": "string"}}, {"type": "null"}]}, "shows": {"anyOf": [{"type": "string"}, {"type": "array", "items": {"type": "string"}}, {"type": "null"}]}, "music": {"anyOf": [{"type": "string"}, {"type": "array", "items": {"type": "string"}}, {"type": "null"}]}, "collections": {"anyOf": [{"type": "string"}, {"type": "array", "items": {"type": "string"}}, {"type": "null"}]}}, "additionalProperties": false},
             {
               "type": "string"
             },
@@ -4611,7 +4944,8 @@
       "type": "object",
       "additionalProperties": false,
       "patternProperties": {
-        "^(?!plex|tmdb|tautulli|webhooks|omdb|mdblist|notifiarr|gotify|ntfy|anidb|radarr|sonarr|trakt|yamtrack|flicklist|serializd|floppy|mal).+$": {
+        "^(?!plex|tmdb|tautulli|webhooks|omdb|mdblist|notifiarr|gotify|ntfy|anidb|radarr|sonarr|seerr|lidarr|lastfm|ytmusic|trakt|yamtrack|flicklist|serializd|floppy|mal).+$": {
+          "not": {"required": ["server", "servers"]},
           "additionalProperties": false,
           "properties": {
             "metadata_files": {
@@ -4642,6 +4976,25 @@
               "description": "Used to specify the Library's name.\nRequired only when trying to use multiple servers with the same name. Each library that the user wants Kometa to interact with must be documented with a library attribute. A library attribute is represented by the mapping name (i.e. Movies or TV Shows), this must have a unique name that correlates with a library of the same name within the Plex Media Server. In the situation that two servers are being connected to which both have libraries of the same name, the library_name attribute can be utilized to specify the real Library Name, whilst the library attribute's mapping name can be made into a placeholder.",
               "type": "string"
             },
+            "silo_shelves": {
+              "description": "Automatically group Silo collections using a collection file's separator heading.",
+              "type": "boolean",
+              "default": false
+            },
+            "servers": {
+              "description": "Named server targets with per-target library overrides. Mutually exclusive with server.",
+              "type": "object",
+              "minProperties": 1,
+              "additionalProperties": {
+                "type": "object",
+                "not": {"anyOf": [{"required": ["server"]}, {"required": ["servers"]}]}
+              }
+            },
+            "server": {
+              "description": "Name of an entry under media_servers. Omit to use the plex server.",
+              "type": "string",
+              "minLength": 1
+            },
             "report_path": {
               "description": "Location to save the YAML Report file for a library.\nThe report_path attribute is used to define where to save the YAML Report file. This file is used to store information about what media is added, removed, filtered, and missing from the Plex library compared to what is expected from the Collection, Metadata, Overlay or Playlist file. If your Collection file creates a collection with Movie 1, Movie 2 and Movie 3 but your Plex library only has Movie 1 and Movie 3, then the missing YAML file will be updated to inform the user that Movie 2 was missing from the library.",
               "type": "string"
@@ -4652,12 +5005,17 @@
             "plex": {
               "$ref": "#/definitions/plex-server-lib"
             },
-            "seerr": {"$ref": "#/definitions/seerr-api-lib"},
             "radarr": {
               "$ref": "#/definitions/radarr-api-lib"
             },
             "sonarr": {
               "$ref": "#/definitions/sonarr-api-lib"
+            },
+            "seerr": {
+              "$ref": "#/definitions/seerr-api-lib"
+            },
+            "lidarr": {
+              "$ref": "#/definitions/lidarr-api-lib"
             },
             "tautulli": {
               "$ref": "#/definitions/tautulli-api"
@@ -4669,12 +5027,43 @@
               "$ref": "#/definitions/template-variables-library"
             },
             "schedule": {
-              "description": "Used to schedule when a library is run using the schedule options.",
-              "type": "string"
+              "description": "Used to schedule when a library is run using the schedule options, or to select an item scope with full, added(duration), diff, index(range), or items(ids) modes. Added durations accept a positive integer followed by m, h, or d; no unit means days.",
+              "oneOf": [
+                {
+                  "$ref": "#/definitions/schedule"
+                },
+                {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "required": [
+                      "schedule",
+                      "mode"
+                    ],
+                    "properties": {
+                      "schedule": {
+                        "allOf": [
+                          {
+                            "$ref": "#/definitions/schedule"
+                          },
+                          {
+                            "type": "string"
+                          }
+                        ]
+                      },
+                      "mode": {
+                        "type": "string",
+                        "pattern": "^(full|diff|[Aa][Dd][Dd][Ee][Dd]\\(0*[1-9][0-9]*[mhdMHD]?\\)|index\\([A-Za-z](-[A-Za-z]#?)?\\)|items\\(((tmdb|tvdb|plex):0*[1-9][0-9]*|imdb:tt[0-9]+)(\\|((tmdb|tvdb|plex):0*[1-9][0-9]*|imdb:tt[0-9]+))*\\))$"
+                      }
+                    },
+                    "additionalProperties": false
+                  }
+                }
+              ]
             },
             "schedule_overlays": {
               "description": "Used to schedule when overlays are run for this library.",
-              "type": "string"
+              "allOf": [{"$ref": "#/definitions/schedule"}]
             },
             "remove_overlays": {
               "description": "Used to remove overlays from this library only. \nWhen set to true, this will remove all overlays from your library every run, but will not delete the overlaid images from your system, resulting in image bloat.",
@@ -4686,10 +5075,52 @@
             },
             "reset_overlays": {
               "description": "Used to reset overlays from this library only. This will reset overlays to every item in your library to your source choice. This will use the reset image when overlaying items in your library.\nThis will reset all posters to the desired source on each run and will reapply all overlays on each run, which will result in image bloat.",
-              "type": "string",
-              "enum": [
-                "tmdb",
-                "plex"
+              "oneOf": [
+                {
+                  "type": "string",
+                  "enum": [
+                    "tmdb",
+                    "server",
+                    "plex"
+                  ]
+                },
+                {
+                  "type": "array",
+                  "minItems": 1,
+                  "items": {
+                    "type": "string",
+                    "enum": [
+                      "tmdb",
+                      "server",
+                      "plex"
+                    ]
+                  }
+                }
+              ]
+            },
+            "replace_overlaid_posters": {
+              "description": "Where to get a replacement when the poster Kometa is about to use as an item's original already has Kometa's overlays on it. Only those items are affected, and an existing original-poster backup is always used first. Without this, Kometa logs an error and skips the item.\nHas no effect on Silo, which removes the marker that Kometa looks for.",
+              "oneOf": [
+                {
+                  "type": "string",
+                  "enum": [
+                    "tmdb",
+                    "server",
+                    "plex"
+                  ]
+                },
+                {
+                  "type": "array",
+                  "minItems": 1,
+                  "items": {
+                    "type": "string",
+                    "enum": [
+                      "tmdb",
+                      "server",
+                      "plex"
+                    ]
+                  }
+                }
               ]
             },
             "run_order": {
@@ -4708,7 +5139,7 @@
           }
         },
         "^schedule_.*$": {
-          "type": "string"
+          "$ref": "#/definitions/schedule"
         }
       }
     },
@@ -4721,9 +5152,10 @@
         "url": {"type": "string", "format": "uri", "pattern": "^(https?)://"},
         "git": {"type": "string"},
         "repo": {"type": "string"},
-        "schedule": {"type": "string"},
+        "schedule": {"$ref": "#/definitions/schedule"},
         "asset_directory": {
           "oneOf": [
+            {"type": "object", "properties": {"movies": {"anyOf": [{"type": "string"}, {"type": "array", "items": {"type": "string"}}, {"type": "null"}]}, "shows": {"anyOf": [{"type": "string"}, {"type": "array", "items": {"type": "string"}}, {"type": "null"}]}, "music": {"anyOf": [{"type": "string"}, {"type": "array", "items": {"type": "string"}}, {"type": "null"}]}, "collections": {"anyOf": [{"type": "string"}, {"type": "array", "items": {"type": "string"}}, {"type": "null"}]}}, "additionalProperties": false},
             {"type": "string"},
             {"type": "array", "uniqueItems": true, "items": {"type": "string"}}
           ]
@@ -5001,12 +5433,35 @@
         ]
       }
     },
+    "remove-by-tag": {
+      "description": "One tag, a comma-separated string of tags or a list of tags. Only items that have all of them are removed. false or null turns it off.",
+      "oneOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        {
+          "enum": [false, null]
+        }
+      ]
+    },
     "operations": {
       "oneOf": [
         {
           "type": "object",
           "additionalProperties": false,
           "properties": {
+            "plex_bulk_edit_batch_size": {
+              "description": "Maximum number of items per Plex bulk edit batch. Omit or set to null to process all items in one batch.",
+              "type": ["integer", "null"],
+              "minimum": 1
+            },
             "assets_for_all": {
               "type": "boolean"
             },
@@ -5063,7 +5518,7 @@
                       "type": "object",
                       "properties": {
                         "schedule": {
-                          "type": "string"
+                          "$ref": "#/definitions/schedule"
                         },
                         "source": {
                           "$ref": "#/definitions/mass-metadata-source"
@@ -5085,7 +5540,7 @@
                       "type": "object",
                       "properties": {
                         "schedule": {
-                          "type": "string"
+                          "$ref": "#/definitions/schedule"
                         },
                         "source": {
                           "$ref": "#/definitions/mass-metadata-source"
@@ -5120,7 +5575,7 @@
                   "type": "object",
                   "properties": {
                     "schedule": {
-                      "type": "string"
+                      "$ref": "#/definitions/schedule"
                     },
                     "user": {
                       "$ref": "#/definitions/mass-metadata-scheduled-source"
@@ -5130,6 +5585,26 @@
                     },
                     "audience": {
                       "$ref": "#/definitions/mass-metadata-scheduled-source"
+                    },
+                    "silo_imdb": {
+                      "$ref": "#/definitions/mass-metadata-scheduled-source",
+                      "description": "Silo-only rating target; accepts a source, fallback list, 0-10 score, or clear."
+                    },
+                    "silo_tmdb": {
+                      "$ref": "#/definitions/mass-metadata-scheduled-source",
+                      "description": "Silo-only rating target; accepts a source, fallback list, 0-10 score, or clear."
+                    },
+                    "silo_tomatoes": {
+                      "$ref": "#/definitions/mass-metadata-scheduled-source",
+                      "description": "Silo-only rating target; accepts a source, fallback list, 0-10 score, or clear."
+                    },
+                    "silo_tomatoesaudience": {
+                      "$ref": "#/definitions/mass-metadata-scheduled-source",
+                      "description": "Silo-only rating target; accepts a source, fallback list, 0-10 score, or clear."
+                    },
+                    "silo_user": {
+                      "$ref": "#/definitions/mass-metadata-scheduled-source",
+                      "description": "Silo-only rating target; accepts a source, fallback list, 0-10 score, or clear."
                     },
                     "episode_user": {
                       "$ref": "#/definitions/mass-metadata-scheduled-source"
@@ -5159,7 +5634,7 @@
                   "type": "object",
                   "properties": {
                     "schedule": {
-                      "type": "string"
+                      "$ref": "#/definitions/schedule"
                     },
                     "path": {
                       "type": "string"
@@ -5256,54 +5731,108 @@
               ]
             },
             "mass_content_rating_update": {
-              "type": "array",
-              "items": {
-                "type": "string",
-                "anyOf": [
-                  {
-                    "enum": [
-                      "mdb",
-                      "mdb_commonsense",
-                      "mdb_commonsense0",
-                      "plex_csm",
-                      "plex_csm0",
-                      "omdb",
-                      "mal",
-                      "lock",
-                      "unlock",
-                      "remove",
-                      "reset"
+              "oneOf": [
+                {
+                  "type": "string",
+                  "anyOf": [
+                    {
+                      "enum": [
+                        "mdb",
+                        "mdb_commonsense",
+                        "mdb_commonsense0",
+                        "plex_csm",
+                        "plex_csm0",
+                        "omdb",
+                        "tmdb",
+                        "mal",
+                        "lock",
+                        "unlock",
+                        "remove",
+                        "reset"
+                      ]
+                    },
+                    {
+                      "pattern": ".*"
+                    }
+                  ]
+                },
+                {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "anyOf": [
+                      {
+                        "enum": [
+                          "mdb",
+                          "mdb_commonsense",
+                          "mdb_commonsense0",
+                          "plex_csm",
+                          "plex_csm0",
+                          "omdb",
+                          "tmdb",
+                          "mal",
+                          "lock",
+                          "unlock",
+                          "remove",
+                          "reset"
+                        ]
+                      },
+                      {
+                        "pattern": ".*"
+                      }
                     ]
-                  },
-                  {
-                    "pattern": ".*"
                   }
-                ]
-              }
+                }
+              ]
             },
             "mass_original_title_update": {
-              "type": "array",
-              "items": {
-                "type": "string",
-                "anyOf": [
-                  {
-                    "enum": [
-                      "anidb",
-                      "anidb_official",
-                      "mal",
-                      "mal_english",
-                      "mal_japanese",
-                      "lock",
-                      "unlock",
-                      "remove",
-                      "reset"
+              "oneOf": [
+                {
+                  "type": "string",
+                  "anyOf": [
+                    {
+                      "enum": [
+                        "anidb",
+                        "anidb_official",
+                        "mal",
+                        "mal_english",
+                        "mal_japanese",
+                        "lock",
+                        "unlock",
+                        "remove",
+                        "reset"
+                      ]
+                    },
+                    {
+                      "pattern": ".*"
+                    }
+                  ]
+                },
+                {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "anyOf": [
+                      {
+                        "enum": [
+                          "anidb",
+                          "anidb_official",
+                          "mal",
+                          "mal_english",
+                          "mal_japanese",
+                          "lock",
+                          "unlock",
+                          "remove",
+                          "reset"
+                        ]
+                      },
+                      {
+                        "pattern": ".*"
+                      }
                     ]
-                  },
-                  {
-                    "pattern": ".*"
                   }
-                ]
-              }
+                }
+              ]
             },
             "mass_studio_update": {
               "anyOf": [
@@ -5472,6 +6001,26 @@
                 }
               ]
             },
+            "mass_silo_imdb_rating_update": {
+              "$ref": "#/definitions/mass-metadata-source",
+              "description": "Silo-only native rating update. Prefer mass_metadata_update.ratings.silo_imdb."
+            },
+            "mass_silo_tmdb_rating_update": {
+              "$ref": "#/definitions/mass-metadata-source",
+              "description": "Silo-only native rating update. Prefer mass_metadata_update.ratings.silo_tmdb."
+            },
+            "mass_silo_tomatoes_rating_update": {
+              "$ref": "#/definitions/mass-metadata-source",
+              "description": "Silo-only native rating update. Prefer mass_metadata_update.ratings.silo_tomatoes."
+            },
+            "mass_silo_tomatoesaudience_rating_update": {
+              "$ref": "#/definitions/mass-metadata-source",
+              "description": "Silo-only native rating update. Prefer mass_metadata_update.ratings.silo_tomatoesaudience."
+            },
+            "mass_silo_user_rating_update": {
+              "$ref": "#/definitions/mass-metadata-source",
+              "description": "Silo-only native rating update. Prefer mass_metadata_update.ratings.silo_user."
+            },
             "mass_audience_rating_update": {
               "anyOf": [
                 {
@@ -5501,6 +6050,14 @@
                     "omdb_metascore",
                     "omdb_tomatoes",
                     "plex_imdb",
+                    "jellyfin_community",
+                    "jellyfin_audience",
+                    "jellyfin_critic",
+                    "jellyfin_user",
+                    "emby_community",
+                    "emby_audience",
+                    "emby_critic",
+                    "emby_user",
                     "plex_tmdb",
                     "plex_tomatoes",
                     "plex_tomatoesaudience",
@@ -5510,6 +6067,7 @@
                     "trakt",
                     "trakt_user",
                     "flicklist_user",
+                    "wetrakr_user",
                     "serializd",
                     "floppy",
                     "unlock"
@@ -5543,6 +6101,14 @@
                           "omdb_metascore",
                           "omdb_tomatoes",
                           "plex_imdb",
+                          "jellyfin_community",
+                          "jellyfin_audience",
+                          "jellyfin_critic",
+                          "jellyfin_user",
+                          "emby_community",
+                          "emby_audience",
+                          "emby_critic",
+                          "emby_user",
                           "plex_tmdb",
                           "plex_tomatoes",
                           "plex_tomatoesaudience",
@@ -5552,6 +6118,7 @@
                           "trakt",
                           "trakt_user",
                           "flicklist_user",
+                          "wetrakr_user",
                           "serializd",
                           "floppy",
                           "unlock"
@@ -5594,6 +6161,14 @@
                     "omdb_metascore",
                     "omdb_tomatoes",
                     "plex_imdb",
+                    "jellyfin_community",
+                    "jellyfin_audience",
+                    "jellyfin_critic",
+                    "jellyfin_user",
+                    "emby_community",
+                    "emby_audience",
+                    "emby_critic",
+                    "emby_user",
                     "plex_tmdb",
                     "plex_tomatoes",
                     "plex_tomatoesaudience",
@@ -5603,6 +6178,7 @@
                     "trakt",
                     "trakt_user",
                     "flicklist_user",
+                    "wetrakr_user",
                     "serializd",
                     "floppy",
                     "unlock"
@@ -5636,6 +6212,14 @@
                           "omdb_metascore",
                           "omdb_tomatoes",
                           "plex_imdb",
+                          "jellyfin_community",
+                          "jellyfin_audience",
+                          "jellyfin_critic",
+                          "jellyfin_user",
+                          "emby_community",
+                          "emby_audience",
+                          "emby_critic",
+                          "emby_user",
                           "plex_tmdb",
                           "plex_tomatoes",
                           "plex_tomatoesaudience",
@@ -5645,6 +6229,7 @@
                           "trakt",
                           "trakt_user",
                           "flicklist_user",
+                          "wetrakr_user",
                           "serializd",
                           "floppy",
                           "unlock"
@@ -5687,6 +6272,14 @@
                     "omdb_metascore",
                     "omdb_tomatoes",
                     "plex_imdb",
+                    "jellyfin_community",
+                    "jellyfin_audience",
+                    "jellyfin_critic",
+                    "jellyfin_user",
+                    "emby_community",
+                    "emby_audience",
+                    "emby_critic",
+                    "emby_user",
                     "plex_tmdb",
                     "plex_tomatoes",
                     "plex_tomatoesaudience",
@@ -5696,6 +6289,7 @@
                     "trakt",
                     "trakt_user",
                     "flicklist_user",
+                    "wetrakr_user",
                     "serializd",
                     "floppy",
                     "unlock"
@@ -5729,6 +6323,14 @@
                           "omdb_metascore",
                           "omdb_tomatoes",
                           "plex_imdb",
+                          "jellyfin_community",
+                          "jellyfin_audience",
+                          "jellyfin_critic",
+                          "jellyfin_user",
+                          "emby_community",
+                          "emby_audience",
+                          "emby_critic",
+                          "emby_user",
                           "plex_tmdb",
                           "plex_tomatoes",
                           "plex_tomatoesaudience",
@@ -5738,6 +6340,7 @@
                           "trakt",
                           "trakt_user",
                           "flicklist_user",
+                          "wetrakr_user",
                           "serializd",
                           "floppy",
                           "unlock"
@@ -5780,6 +6383,14 @@
                     "omdb_metascore",
                     "omdb_tomatoes",
                     "plex_imdb",
+                    "jellyfin_community",
+                    "jellyfin_audience",
+                    "jellyfin_critic",
+                    "jellyfin_user",
+                    "emby_community",
+                    "emby_audience",
+                    "emby_critic",
+                    "emby_user",
                     "plex_tmdb",
                     "plex_tomatoes",
                     "plex_tomatoesaudience",
@@ -5823,6 +6434,14 @@
                           "omdb_metascore",
                           "omdb_tomatoes",
                           "plex_imdb",
+                          "jellyfin_community",
+                          "jellyfin_audience",
+                          "jellyfin_critic",
+                          "jellyfin_user",
+                          "emby_community",
+                          "emby_audience",
+                          "emby_critic",
+                          "emby_user",
                           "plex_tmdb",
                           "plex_tomatoes",
                           "plex_tomatoesaudience",
@@ -5875,6 +6494,14 @@
                     "omdb_metascore",
                     "omdb_tomatoes",
                     "plex_imdb",
+                    "jellyfin_community",
+                    "jellyfin_audience",
+                    "jellyfin_critic",
+                    "jellyfin_user",
+                    "emby_community",
+                    "emby_audience",
+                    "emby_critic",
+                    "emby_user",
                     "plex_tmdb",
                     "plex_tomatoes",
                     "plex_tomatoesaudience",
@@ -5918,6 +6545,14 @@
                           "omdb_metascore",
                           "omdb_tomatoes",
                           "plex_imdb",
+                          "jellyfin_community",
+                          "jellyfin_audience",
+                          "jellyfin_critic",
+                          "jellyfin_user",
+                          "emby_community",
+                          "emby_audience",
+                          "emby_critic",
+                          "emby_user",
                           "plex_tmdb",
                           "plex_tomatoes",
                           "plex_tomatoesaudience",
@@ -5970,6 +6605,14 @@
                     "omdb_metascore",
                     "omdb_tomatoes",
                     "plex_imdb",
+                    "jellyfin_community",
+                    "jellyfin_audience",
+                    "jellyfin_critic",
+                    "jellyfin_user",
+                    "emby_community",
+                    "emby_audience",
+                    "emby_critic",
+                    "emby_user",
                     "plex_tmdb",
                     "plex_tomatoes",
                     "plex_tomatoesaudience",
@@ -6013,6 +6656,14 @@
                           "omdb_metascore",
                           "omdb_tomatoes",
                           "plex_imdb",
+                          "jellyfin_community",
+                          "jellyfin_audience",
+                          "jellyfin_critic",
+                          "jellyfin_user",
+                          "emby_community",
+                          "emby_audience",
+                          "emby_critic",
+                          "emby_user",
                           "plex_tmdb",
                           "plex_tomatoes",
                           "plex_tomatoesaudience",
@@ -6043,13 +6694,13 @@
                   "oneOf": [
                     {
                       "type": "string",
-                      "enum": ["tmdb", "trakt", "tvdb", "plex", "lock", "unlock"]
+                      "enum": ["tmdb", "trakt", "tvdb", "server", "plex", "ytmusic", "lock", "unlock"]
                     },
                     {
                       "type": "array",
                       "items": {
                         "type": "string",
-                        "enum": ["tmdb", "trakt", "tvdb", "plex", "lock", "unlock"]
+                        "enum": ["tmdb", "trakt", "tvdb", "server", "plex", "ytmusic", "lock", "unlock"]
                       }
                     }
                   ]
@@ -6079,13 +6730,13 @@
                   "oneOf": [
                     {
                       "type": "string",
-                      "enum": ["tmdb", "trakt", "tvdb", "plex", "lock", "unlock"]
+                      "enum": ["tmdb", "trakt", "tvdb", "server", "plex", "ytmusic", "lock", "unlock"]
                     },
                     {
                       "type": "array",
                       "items": {
                         "type": "string",
-                        "enum": ["tmdb", "trakt", "tvdb", "plex", "lock", "unlock"]
+                        "enum": ["tmdb", "trakt", "tvdb", "server", "plex", "ytmusic", "lock", "unlock"]
                       }
                     }
                   ]
@@ -6119,7 +6770,9 @@
                         "tmdb",
                         "trakt",
                         "tvdb",
+                        "server",
                         "plex",
+                        "ytmusic",
                         "lock",
                         "unlock"
                       ]
@@ -6131,13 +6784,13 @@
                           "oneOf": [
                             {
                               "type": "string",
-                              "enum": ["tmdb", "trakt", "tvdb", "plex", "lock", "unlock"]
+                              "enum": ["tmdb", "trakt", "tvdb", "server", "plex", "ytmusic", "lock", "unlock"]
                             },
                             {
                               "type": "array",
                               "items": {
                                 "type": "string",
-                                "enum": ["tmdb", "trakt", "tvdb", "plex", "lock", "unlock"]
+                                "enum": ["tmdb", "trakt", "tvdb", "server", "plex", "ytmusic", "lock", "unlock"]
                               }
                             }
                           ]
@@ -6170,7 +6823,9 @@
                         "tmdb",
                         "trakt",
                         "tvdb",
+                        "server",
                         "plex",
+                        "ytmusic",
                         "lock",
                         "unlock"
                       ]
@@ -6182,13 +6837,13 @@
                           "oneOf": [
                             {
                               "type": "string",
-                              "enum": ["tmdb", "trakt", "tvdb", "plex", "lock", "unlock"]
+                              "enum": ["tmdb", "trakt", "tvdb", "server", "plex", "ytmusic", "lock", "unlock"]
                             },
                             {
                               "type": "array",
                               "items": {
                                 "type": "string",
-                                "enum": ["tmdb", "trakt", "tvdb", "plex", "lock", "unlock"]
+                                "enum": ["tmdb", "trakt", "tvdb", "server", "plex", "ytmusic", "lock", "unlock"]
                               }
                             }
                           ]
@@ -6221,6 +6876,7 @@
                         "tmdb",
                         "trakt",
                         "tvdb",
+                        "server",
                         "plex",
                         "lock",
                         "unlock"
@@ -6233,13 +6889,13 @@
                           "oneOf": [
                             {
                               "type": "string",
-                              "enum": ["tmdb", "trakt", "tvdb", "plex", "lock", "unlock"]
+                              "enum": ["tmdb", "trakt", "tvdb", "server", "plex", "lock", "unlock"]
                             },
                             {
                               "type": "array",
                               "items": {
                                 "type": "string",
-                                "enum": ["tmdb", "trakt", "tvdb", "plex", "lock", "unlock"]
+                                "enum": ["tmdb", "trakt", "tvdb", "server", "plex", "lock", "unlock"]
                               }
                             }
                           ]
@@ -6261,6 +6917,7 @@
                       "type": "string",
                       "enum": [
                         "tvdb",
+                        "server",
                         "plex",
                         "lock",
                         "unlock"
@@ -6273,13 +6930,13 @@
                           "oneOf": [
                             {
                               "type": "string",
-                              "enum": ["tvdb", "plex", "lock", "unlock"]
+                              "enum": ["tvdb", "server", "plex", "lock", "unlock"]
                             },
                             {
                               "type": "array",
                               "items": {
                                 "type": "string",
-                                "enum": ["tvdb", "plex", "lock", "unlock"]
+                                "enum": ["tvdb", "server", "plex", "lock", "unlock"]
                               }
                             }
                           ]
@@ -6314,16 +6971,16 @@
               ]
             },
             "radarr_remove_by_tag": {
-              "type": "array",
-              "items": {
-                "type": "string"
-              }
+              "$ref": "#/definitions/remove-by-tag"
             },
             "sonarr_remove_by_tag": {
-              "type": "array",
-              "items": {
-                "type": "string"
-              }
+              "$ref": "#/definitions/remove-by-tag"
+            },
+            "lidarr_add_all_existing": {
+              "type": "boolean"
+            },
+            "lidarr_remove_by_tag": {
+              "$ref": "#/definitions/remove-by-tag"
             },
             "delete_collections": {
               "type": "object",
@@ -6335,7 +6992,7 @@
                   "type": "boolean"
                 },
                 "less": {
-                  "type": "integer"
+                  "oneOf": [{"type": "integer", "minimum": 1}, {"const": "all"}]
                 },
                 "ignore_empty_smart_collections": {
                   "type": "boolean"
@@ -6399,6 +7056,23 @@
                 }
               },
               "required": []
+            },
+            "unused_assets_report": {
+              "oneOf": [
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "path": {
+                      "type": "string"
+                    }
+                  },
+                  "additionalProperties": false,
+                  "required": []
+                }
+              ]
             }
           },
           "required": [],
@@ -6408,7 +7082,18 @@
         {
           "type": "array",
           "items": {
-            "type": "object"
+            "type": "object",
+            "properties": {
+              "radarr_remove_by_tag": {
+                "$ref": "#/definitions/remove-by-tag"
+              },
+              "sonarr_remove_by_tag": {
+                "$ref": "#/definitions/remove-by-tag"
+              },
+              "lidarr_remove_by_tag": {
+                "$ref": "#/definitions/remove-by-tag"
+              }
+            }
           }
         }
       ]
@@ -6692,10 +7377,10 @@
           "description": "Changes the name_mapping for all collections. Use <<key_name>> as a placeholder.",
           "type": "string"
         },
-        "seerr_add_missing": {"type": "boolean"},
-        "seerr_add_existing": {"type": "boolean"},
-        "seerr_instance": {"type": "string", "enum": ["standard", "4k", "both"]},
-        "seerr_overrides": {"$ref": "#/definitions/seerr-overrides"},
+        "seerr_add_missing": { "type": "boolean" },
+        "seerr_instance": { "type": "string", "enum": ["standard", "4k", "both"] },
+        "seerr_add_existing": { "type": "boolean" },
+        "seerr_overrides": { "$ref": "#/definitions/seerr-overrides" },
         "radarr_add_missing": {
           "description": "Override Radarr add_missing for all collections in this defaults file.",
           "type": "boolean"
@@ -6732,7 +7417,7 @@
         },
         "schedule": {
           "description": "Set the schedule for all collections in this defaults file.",
-          "type": "string"
+          "allOf": [{"$ref": "#/definitions/schedule"}]
         },
         "sonarr_add_missing": {
           "description": "Override Sonarr add_missing for all collections in this defaults file.",
@@ -6791,35 +7476,35 @@
           "type": "boolean"
         },
         "visible_home": {
-          "description": "Controls Home Tab visibility for all collections. true/false or a schedule string.",
+          "description": "Controls Home Tab visibility for all collections. true/false or a schedule string/list.",
           "oneOf": [
             {
               "type": "boolean"
             },
             {
-              "type": "string"
+              "$ref": "#/definitions/schedule"
             }
           ]
         },
         "visible_library": {
-          "description": "Controls Library Recommended Tab visibility for all collections. true/false or a schedule string.",
+          "description": "Controls Library Recommended Tab visibility for all collections. true/false or a schedule string/list.",
           "oneOf": [
             {
               "type": "boolean"
             },
             {
-              "type": "string"
+              "$ref": "#/definitions/schedule"
             }
           ]
         },
         "visible_shared": {
-          "description": "Controls Shared Users' Home Tab visibility for all collections. true/false or a schedule string.",
+          "description": "Controls Shared Users' Home Tab visibility for all collections. true/false or a schedule string/list.",
           "oneOf": [
             {
               "type": "boolean"
             },
             {
-              "type": "string"
+              "$ref": "#/definitions/schedule"
             }
           ]
         },
@@ -7097,7 +7782,7 @@
               "type": "boolean"
             },
             {
-              "type": "string"
+              "$ref": "#/definitions/schedule"
             }
           ]
         },
@@ -7108,7 +7793,7 @@
               "type": "boolean"
             },
             {
-              "type": "string"
+              "$ref": "#/definitions/schedule"
             }
           ]
         },
@@ -7119,14 +7804,14 @@
               "type": "boolean"
             },
             {
-              "type": "string"
+              "$ref": "#/definitions/schedule"
             }
           ]
         },
-        "^seerr_add_missing_.+$": {"type": "boolean"},
-        "^seerr_add_existing_.+$": {"type": "boolean"},
-        "^seerr_instance_.+$": {"type": "string", "enum": ["standard", "4k", "both"]},
-        "^seerr_overrides_.+$": {"$ref": "#/definitions/seerr-overrides"},
+        "^seerr_add_missing_.+$": { "type": "boolean" },
+        "^seerr_instance_.+$": { "type": "string", "enum": ["standard", "4k", "both"] },
+        "^seerr_add_existing_.+$": { "type": "boolean" },
+        "^seerr_overrides_.+$": { "$ref": "#/definitions/seerr-overrides" },
         "^radarr_add_missing_.+$": {
           "description": "Override Radarr add_missing for a specific collection by key.",
           "type": "boolean"
@@ -7305,7 +7990,7 @@
           "type": "string"
         },
         "schedule": {
-          "type": "string"
+          "$ref": "#/definitions/schedule"
         },
         "visible_home": {
           "oneOf": [
@@ -7313,7 +7998,7 @@
               "type": "boolean"
             },
             {
-              "type": "string"
+              "$ref": "#/definitions/schedule"
             }
           ]
         },
@@ -7323,7 +8008,7 @@
               "type": "boolean"
             },
             {
-              "type": "string"
+              "$ref": "#/definitions/schedule"
             }
           ]
         },
@@ -7333,7 +8018,7 @@
               "type": "boolean"
             },
             {
-              "type": "string"
+              "$ref": "#/definitions/schedule"
             }
           ]
         },
@@ -7426,10 +8111,10 @@
           "type": "integer",
           "minimum": 1
         },
-        "seerr_add_missing": {"type": "boolean"},
-        "seerr_add_existing": {"type": "boolean"},
-        "seerr_instance": {"type": "string", "enum": ["standard", "4k", "both"]},
-        "seerr_overrides": {"$ref": "#/definitions/seerr-overrides"},
+        "seerr_add_missing": { "type": "boolean" },
+        "seerr_instance": { "type": "string", "enum": ["standard", "4k", "both"] },
+        "seerr_add_existing": { "type": "boolean" },
+        "seerr_overrides": { "$ref": "#/definitions/seerr-overrides" },
         "radarr_add_missing": {
           "type": "boolean"
         },
@@ -7886,7 +8571,7 @@
               "type": "boolean"
             },
             {
-              "type": "string"
+              "$ref": "#/definitions/schedule"
             }
           ]
         },
@@ -7897,7 +8582,7 @@
               "type": "boolean"
             },
             {
-              "type": "string"
+              "$ref": "#/definitions/schedule"
             }
           ]
         },
@@ -7908,14 +8593,14 @@
               "type": "boolean"
             },
             {
-              "type": "string"
+              "$ref": "#/definitions/schedule"
             }
           ]
         },
-        "^seerr_add_missing_.+$": {"type": "boolean"},
-        "^seerr_add_existing_.+$": {"type": "boolean"},
-        "^seerr_instance_.+$": {"type": "string", "enum": ["standard", "4k", "both"]},
-        "^seerr_overrides_.+$": {"$ref": "#/definitions/seerr-overrides"},
+        "^seerr_add_missing_.+$": { "type": "boolean" },
+        "^seerr_instance_.+$": { "type": "string", "enum": ["standard", "4k", "both"] },
+        "^seerr_add_existing_.+$": { "type": "boolean" },
+        "^seerr_overrides_.+$": { "$ref": "#/definitions/seerr-overrides" },
         "^radarr_add_missing_.+$": {
           "description": "Override Radarr add_missing for a specific collection by key.",
           "type": "boolean"
@@ -8081,7 +8766,7 @@
           "type": "string"
         },
         "schedule": {
-          "type": "string"
+          "$ref": "#/definitions/schedule"
         },
         "visible_home": {
           "oneOf": [
@@ -8089,7 +8774,7 @@
               "type": "boolean"
             },
             {
-              "type": "string"
+              "$ref": "#/definitions/schedule"
             }
           ]
         },
@@ -8099,7 +8784,7 @@
               "type": "boolean"
             },
             {
-              "type": "string"
+              "$ref": "#/definitions/schedule"
             }
           ]
         },
@@ -8109,7 +8794,7 @@
               "type": "boolean"
             },
             {
-              "type": "string"
+              "$ref": "#/definitions/schedule"
             }
           ]
         },
@@ -8188,10 +8873,10 @@
           "type": "integer",
           "minimum": 1
         },
-        "seerr_add_missing": {"type": "boolean"},
-        "seerr_add_existing": {"type": "boolean"},
-        "seerr_instance": {"type": "string", "enum": ["standard", "4k", "both"]},
-        "seerr_overrides": {"$ref": "#/definitions/seerr-overrides"},
+        "seerr_add_missing": { "type": "boolean" },
+        "seerr_instance": { "type": "string", "enum": ["standard", "4k", "both"] },
+        "seerr_add_existing": { "type": "boolean" },
+        "seerr_overrides": { "$ref": "#/definitions/seerr-overrides" },
         "radarr_add_missing": {
           "type": "boolean"
         },
@@ -8298,6 +8983,7 @@
             "rainier",
             "signature",
             "orig",
+            "original",
             "transparent",
             "default",
             "standards"
@@ -8545,7 +9231,7 @@
               "type": "boolean"
             },
             {
-              "type": "string"
+              "$ref": "#/definitions/schedule"
             }
           ]
         },
@@ -8556,7 +9242,7 @@
               "type": "boolean"
             },
             {
-              "type": "string"
+              "$ref": "#/definitions/schedule"
             }
           ]
         },
@@ -8567,14 +9253,14 @@
               "type": "boolean"
             },
             {
-              "type": "string"
+              "$ref": "#/definitions/schedule"
             }
           ]
         },
-        "^seerr_add_missing_.+$": {"type": "boolean"},
-        "^seerr_add_existing_.+$": {"type": "boolean"},
-        "^seerr_instance_.+$": {"type": "string", "enum": ["standard", "4k", "both"]},
-        "^seerr_overrides_.+$": {"$ref": "#/definitions/seerr-overrides"},
+        "^seerr_add_missing_.+$": { "type": "boolean" },
+        "^seerr_instance_.+$": { "type": "string", "enum": ["standard", "4k", "both"] },
+        "^seerr_add_existing_.+$": { "type": "boolean" },
+        "^seerr_overrides_.+$": { "$ref": "#/definitions/seerr-overrides" },
         "^radarr_add_missing_.+$": {
           "description": "Override Radarr add_missing for a specific collection by key.",
           "type": "boolean"
@@ -8749,7 +9435,7 @@
           "type": "string"
         },
         "schedule": {
-          "type": "string"
+          "$ref": "#/definitions/schedule"
         },
         "visible_home": {
           "oneOf": [
@@ -8757,7 +9443,7 @@
               "type": "boolean"
             },
             {
-              "type": "string"
+              "$ref": "#/definitions/schedule"
             }
           ]
         },
@@ -8767,7 +9453,7 @@
               "type": "boolean"
             },
             {
-              "type": "string"
+              "$ref": "#/definitions/schedule"
             }
           ]
         },
@@ -8777,7 +9463,7 @@
               "type": "boolean"
             },
             {
-              "type": "string"
+              "$ref": "#/definitions/schedule"
             }
           ]
         },
@@ -8856,10 +9542,10 @@
           "type": "integer",
           "minimum": 1
         },
-        "seerr_add_missing": {"type": "boolean"},
-        "seerr_add_existing": {"type": "boolean"},
-        "seerr_instance": {"type": "string", "enum": ["standard", "4k", "both"]},
-        "seerr_overrides": {"$ref": "#/definitions/seerr-overrides"},
+        "seerr_add_missing": { "type": "boolean" },
+        "seerr_instance": { "type": "string", "enum": ["standard", "4k", "both"] },
+        "seerr_add_existing": { "type": "boolean" },
+        "seerr_overrides": { "$ref": "#/definitions/seerr-overrides" },
         "radarr_add_missing": {
           "type": "boolean"
         },
@@ -9165,7 +9851,7 @@
               "type": "boolean"
             },
             {
-              "type": "string"
+              "$ref": "#/definitions/schedule"
             }
           ]
         },
@@ -9176,7 +9862,7 @@
               "type": "boolean"
             },
             {
-              "type": "string"
+              "$ref": "#/definitions/schedule"
             }
           ]
         },
@@ -9187,14 +9873,14 @@
               "type": "boolean"
             },
             {
-              "type": "string"
+              "$ref": "#/definitions/schedule"
             }
           ]
         },
-        "^seerr_add_missing_.+$": {"type": "boolean"},
-        "^seerr_add_existing_.+$": {"type": "boolean"},
-        "^seerr_instance_.+$": {"type": "string", "enum": ["standard", "4k", "both"]},
-        "^seerr_overrides_.+$": {"$ref": "#/definitions/seerr-overrides"},
+        "^seerr_add_missing_.+$": { "type": "boolean" },
+        "^seerr_instance_.+$": { "type": "string", "enum": ["standard", "4k", "both"] },
+        "^seerr_add_existing_.+$": { "type": "boolean" },
+        "^seerr_overrides_.+$": { "$ref": "#/definitions/seerr-overrides" },
         "^radarr_add_missing_.+$": {
           "description": "Override Radarr add_missing for a specific collection by key.",
           "type": "boolean"
@@ -9368,7 +10054,7 @@
           "type": "string"
         },
         "schedule": {
-          "type": "string"
+          "$ref": "#/definitions/schedule"
         },
         "visible_home": {
           "oneOf": [
@@ -9376,7 +10062,7 @@
               "type": "boolean"
             },
             {
-              "type": "string"
+              "$ref": "#/definitions/schedule"
             }
           ]
         },
@@ -9386,7 +10072,7 @@
               "type": "boolean"
             },
             {
-              "type": "string"
+              "$ref": "#/definitions/schedule"
             }
           ]
         },
@@ -9396,7 +10082,7 @@
               "type": "boolean"
             },
             {
-              "type": "string"
+              "$ref": "#/definitions/schedule"
             }
           ]
         },
@@ -9475,10 +10161,10 @@
           "type": "integer",
           "minimum": 1
         },
-        "seerr_add_missing": {"type": "boolean"},
-        "seerr_add_existing": {"type": "boolean"},
-        "seerr_instance": {"type": "string", "enum": ["standard", "4k", "both"]},
-        "seerr_overrides": {"$ref": "#/definitions/seerr-overrides"},
+        "seerr_add_missing": { "type": "boolean" },
+        "seerr_instance": { "type": "string", "enum": ["standard", "4k", "both"] },
+        "seerr_add_existing": { "type": "boolean" },
+        "seerr_overrides": { "$ref": "#/definitions/seerr-overrides" },
         "radarr_add_missing": {
           "type": "boolean"
         },
@@ -9777,7 +10463,7 @@
               "type": "boolean"
             },
             {
-              "type": "string"
+              "$ref": "#/definitions/schedule"
             }
           ]
         },
@@ -9788,7 +10474,7 @@
               "type": "boolean"
             },
             {
-              "type": "string"
+              "$ref": "#/definitions/schedule"
             }
           ]
         },
@@ -9799,14 +10485,14 @@
               "type": "boolean"
             },
             {
-              "type": "string"
+              "$ref": "#/definitions/schedule"
             }
           ]
         },
-        "^seerr_add_missing_.+$": {"type": "boolean"},
-        "^seerr_add_existing_.+$": {"type": "boolean"},
-        "^seerr_instance_.+$": {"type": "string", "enum": ["standard", "4k", "both"]},
-        "^seerr_overrides_.+$": {"$ref": "#/definitions/seerr-overrides"},
+        "^seerr_add_missing_.+$": { "type": "boolean" },
+        "^seerr_instance_.+$": { "type": "string", "enum": ["standard", "4k", "both"] },
+        "^seerr_add_existing_.+$": { "type": "boolean" },
+        "^seerr_overrides_.+$": { "$ref": "#/definitions/seerr-overrides" },
         "^radarr_add_missing_.+$": {
           "description": "Override Radarr add_missing for a specific collection by key.",
           "type": "boolean"
@@ -9984,7 +10670,7 @@
           "type": "boolean"
         },
         "schedule": {
-          "type": "string"
+          "$ref": "#/definitions/schedule"
         },
         "visible_home": {
           "oneOf": [
@@ -9992,7 +10678,7 @@
               "type": "boolean"
             },
             {
-              "type": "string"
+              "$ref": "#/definitions/schedule"
             }
           ]
         },
@@ -10002,7 +10688,7 @@
               "type": "boolean"
             },
             {
-              "type": "string"
+              "$ref": "#/definitions/schedule"
             }
           ]
         },
@@ -10012,7 +10698,7 @@
               "type": "boolean"
             },
             {
-              "type": "string"
+              "$ref": "#/definitions/schedule"
             }
           ]
         },
@@ -10091,10 +10777,10 @@
           "type": "integer",
           "minimum": 1
         },
-        "seerr_add_missing": {"type": "boolean"},
-        "seerr_add_existing": {"type": "boolean"},
-        "seerr_instance": {"type": "string", "enum": ["standard", "4k", "both"]},
-        "seerr_overrides": {"$ref": "#/definitions/seerr-overrides"},
+        "seerr_add_missing": { "type": "boolean" },
+        "seerr_instance": { "type": "string", "enum": ["standard", "4k", "both"] },
+        "seerr_add_existing": { "type": "boolean" },
+        "seerr_overrides": { "$ref": "#/definitions/seerr-overrides" },
         "radarr_add_missing": {
           "type": "boolean"
         },
@@ -10453,7 +11139,7 @@
               "type": "boolean"
             },
             {
-              "type": "string"
+              "$ref": "#/definitions/schedule"
             }
           ]
         },
@@ -10464,7 +11150,7 @@
               "type": "boolean"
             },
             {
-              "type": "string"
+              "$ref": "#/definitions/schedule"
             }
           ]
         },
@@ -10475,14 +11161,14 @@
               "type": "boolean"
             },
             {
-              "type": "string"
+              "$ref": "#/definitions/schedule"
             }
           ]
         },
-        "^seerr_add_missing_.+$": {"type": "boolean"},
-        "^seerr_add_existing_.+$": {"type": "boolean"},
-        "^seerr_instance_.+$": {"type": "string", "enum": ["standard", "4k", "both"]},
-        "^seerr_overrides_.+$": {"$ref": "#/definitions/seerr-overrides"},
+        "^seerr_add_missing_.+$": { "type": "boolean" },
+        "^seerr_instance_.+$": { "type": "string", "enum": ["standard", "4k", "both"] },
+        "^seerr_add_existing_.+$": { "type": "boolean" },
+        "^seerr_overrides_.+$": { "$ref": "#/definitions/seerr-overrides" },
         "^radarr_add_missing_.+$": {
           "description": "Override Radarr add_missing for a specific collection by key.",
           "type": "boolean"
@@ -10656,7 +11342,7 @@
           "type": "string"
         },
         "schedule": {
-          "type": "string"
+          "$ref": "#/definitions/schedule"
         },
         "visible_home": {
           "oneOf": [
@@ -10664,7 +11350,7 @@
               "type": "boolean"
             },
             {
-              "type": "string"
+              "$ref": "#/definitions/schedule"
             }
           ]
         },
@@ -10674,7 +11360,7 @@
               "type": "boolean"
             },
             {
-              "type": "string"
+              "$ref": "#/definitions/schedule"
             }
           ]
         },
@@ -10684,7 +11370,7 @@
               "type": "boolean"
             },
             {
-              "type": "string"
+              "$ref": "#/definitions/schedule"
             }
           ]
         },
@@ -10763,10 +11449,10 @@
           "type": "integer",
           "minimum": 1
         },
-        "seerr_add_missing": {"type": "boolean"},
-        "seerr_add_existing": {"type": "boolean"},
-        "seerr_instance": {"type": "string", "enum": ["standard", "4k", "both"]},
-        "seerr_overrides": {"$ref": "#/definitions/seerr-overrides"},
+        "seerr_add_missing": { "type": "boolean" },
+        "seerr_instance": { "type": "string", "enum": ["standard", "4k", "both"] },
+        "seerr_add_existing": { "type": "boolean" },
+        "seerr_overrides": { "$ref": "#/definitions/seerr-overrides" },
         "radarr_add_missing": {
           "type": "boolean"
         },
@@ -11149,7 +11835,7 @@
               "type": "boolean"
             },
             {
-              "type": "string"
+              "$ref": "#/definitions/schedule"
             }
           ]
         },
@@ -11160,7 +11846,7 @@
               "type": "boolean"
             },
             {
-              "type": "string"
+              "$ref": "#/definitions/schedule"
             }
           ]
         },
@@ -11171,14 +11857,14 @@
               "type": "boolean"
             },
             {
-              "type": "string"
+              "$ref": "#/definitions/schedule"
             }
           ]
         },
-        "^seerr_add_missing_.+$": {"type": "boolean"},
-        "^seerr_add_existing_.+$": {"type": "boolean"},
-        "^seerr_instance_.+$": {"type": "string", "enum": ["standard", "4k", "both"]},
-        "^seerr_overrides_.+$": {"$ref": "#/definitions/seerr-overrides"},
+        "^seerr_add_missing_.+$": { "type": "boolean" },
+        "^seerr_instance_.+$": { "type": "string", "enum": ["standard", "4k", "both"] },
+        "^seerr_add_existing_.+$": { "type": "boolean" },
+        "^seerr_overrides_.+$": { "$ref": "#/definitions/seerr-overrides" },
         "^radarr_add_missing_.+$": {
           "description": "Override Radarr add_missing for a specific collection by key.",
           "type": "boolean"
@@ -11344,7 +12030,7 @@
           "type": "string"
         },
         "schedule": {
-          "type": "string"
+          "$ref": "#/definitions/schedule"
         },
         "visible_home": {
           "oneOf": [
@@ -11352,7 +12038,7 @@
               "type": "boolean"
             },
             {
-              "type": "string"
+              "$ref": "#/definitions/schedule"
             }
           ]
         },
@@ -11362,7 +12048,7 @@
               "type": "boolean"
             },
             {
-              "type": "string"
+              "$ref": "#/definitions/schedule"
             }
           ]
         },
@@ -11372,7 +12058,7 @@
               "type": "boolean"
             },
             {
-              "type": "string"
+              "$ref": "#/definitions/schedule"
             }
           ]
         },
@@ -11451,10 +12137,10 @@
           "type": "integer",
           "minimum": 1
         },
-        "seerr_add_missing": {"type": "boolean"},
-        "seerr_add_existing": {"type": "boolean"},
-        "seerr_instance": {"type": "string", "enum": ["standard", "4k", "both"]},
-        "seerr_overrides": {"$ref": "#/definitions/seerr-overrides"},
+        "seerr_add_missing": { "type": "boolean" },
+        "seerr_instance": { "type": "string", "enum": ["standard", "4k", "both"] },
+        "seerr_add_existing": { "type": "boolean" },
+        "seerr_overrides": { "$ref": "#/definitions/seerr-overrides" },
         "radarr_add_missing": {
           "type": "boolean"
         },
@@ -11766,7 +12452,7 @@
               "type": "boolean"
             },
             {
-              "type": "string"
+              "$ref": "#/definitions/schedule"
             }
           ]
         },
@@ -11777,7 +12463,7 @@
               "type": "boolean"
             },
             {
-              "type": "string"
+              "$ref": "#/definitions/schedule"
             }
           ]
         },
@@ -11788,14 +12474,14 @@
               "type": "boolean"
             },
             {
-              "type": "string"
+              "$ref": "#/definitions/schedule"
             }
           ]
         },
-        "^seerr_add_missing_.+$": {"type": "boolean"},
-        "^seerr_add_existing_.+$": {"type": "boolean"},
-        "^seerr_instance_.+$": {"type": "string", "enum": ["standard", "4k", "both"]},
-        "^seerr_overrides_.+$": {"$ref": "#/definitions/seerr-overrides"},
+        "^seerr_add_missing_.+$": { "type": "boolean" },
+        "^seerr_instance_.+$": { "type": "string", "enum": ["standard", "4k", "both"] },
+        "^seerr_add_existing_.+$": { "type": "boolean" },
+        "^seerr_overrides_.+$": { "$ref": "#/definitions/seerr-overrides" },
         "^radarr_add_missing_.+$": {
           "description": "Override Radarr add_missing for a specific collection by key.",
           "type": "boolean"
@@ -11969,7 +12655,7 @@
           "type": "string"
         },
         "schedule": {
-          "type": "string"
+          "$ref": "#/definitions/schedule"
         },
         "visible_home": {
           "oneOf": [
@@ -11977,7 +12663,7 @@
               "type": "boolean"
             },
             {
-              "type": "string"
+              "$ref": "#/definitions/schedule"
             }
           ]
         },
@@ -11987,7 +12673,7 @@
               "type": "boolean"
             },
             {
-              "type": "string"
+              "$ref": "#/definitions/schedule"
             }
           ]
         },
@@ -11997,7 +12683,7 @@
               "type": "boolean"
             },
             {
-              "type": "string"
+              "$ref": "#/definitions/schedule"
             }
           ]
         },
@@ -12076,10 +12762,10 @@
           "type": "integer",
           "minimum": 1
         },
-        "seerr_add_missing": {"type": "boolean"},
-        "seerr_add_existing": {"type": "boolean"},
-        "seerr_instance": {"type": "string", "enum": ["standard", "4k", "both"]},
-        "seerr_overrides": {"$ref": "#/definitions/seerr-overrides"},
+        "seerr_add_missing": { "type": "boolean" },
+        "seerr_instance": { "type": "string", "enum": ["standard", "4k", "both"] },
+        "seerr_add_existing": { "type": "boolean" },
+        "seerr_overrides": { "$ref": "#/definitions/seerr-overrides" },
         "radarr_add_missing": {
           "type": "boolean"
         },
@@ -12388,7 +13074,7 @@
               "type": "boolean"
             },
             {
-              "type": "string"
+              "$ref": "#/definitions/schedule"
             }
           ]
         },
@@ -12399,7 +13085,7 @@
               "type": "boolean"
             },
             {
-              "type": "string"
+              "$ref": "#/definitions/schedule"
             }
           ]
         },
@@ -12410,14 +13096,14 @@
               "type": "boolean"
             },
             {
-              "type": "string"
+              "$ref": "#/definitions/schedule"
             }
           ]
         },
-        "^seerr_add_missing_.+$": {"type": "boolean"},
-        "^seerr_add_existing_.+$": {"type": "boolean"},
-        "^seerr_instance_.+$": {"type": "string", "enum": ["standard", "4k", "both"]},
-        "^seerr_overrides_.+$": {"$ref": "#/definitions/seerr-overrides"},
+        "^seerr_add_missing_.+$": { "type": "boolean" },
+        "^seerr_instance_.+$": { "type": "string", "enum": ["standard", "4k", "both"] },
+        "^seerr_add_existing_.+$": { "type": "boolean" },
+        "^seerr_overrides_.+$": { "$ref": "#/definitions/seerr-overrides" },
         "^radarr_add_missing_.+$": {
           "description": "Override Radarr add_missing for a specific collection by key.",
           "type": "boolean"
@@ -12591,7 +13277,7 @@
           "type": "string"
         },
         "schedule": {
-          "type": "string"
+          "$ref": "#/definitions/schedule"
         },
         "visible_home": {
           "oneOf": [
@@ -12599,7 +13285,7 @@
               "type": "boolean"
             },
             {
-              "type": "string"
+              "$ref": "#/definitions/schedule"
             }
           ]
         },
@@ -12609,7 +13295,7 @@
               "type": "boolean"
             },
             {
-              "type": "string"
+              "$ref": "#/definitions/schedule"
             }
           ]
         },
@@ -12619,7 +13305,7 @@
               "type": "boolean"
             },
             {
-              "type": "string"
+              "$ref": "#/definitions/schedule"
             }
           ]
         },
@@ -12698,10 +13384,10 @@
           "type": "integer",
           "minimum": 1
         },
-        "seerr_add_missing": {"type": "boolean"},
-        "seerr_add_existing": {"type": "boolean"},
-        "seerr_instance": {"type": "string", "enum": ["standard", "4k", "both"]},
-        "seerr_overrides": {"$ref": "#/definitions/seerr-overrides"},
+        "seerr_add_missing": { "type": "boolean" },
+        "seerr_instance": { "type": "string", "enum": ["standard", "4k", "both"] },
+        "seerr_add_existing": { "type": "boolean" },
+        "seerr_overrides": { "$ref": "#/definitions/seerr-overrides" },
         "radarr_add_missing": {
           "type": "boolean"
         },
@@ -13103,7 +13789,7 @@
               "type": "boolean"
             },
             {
-              "type": "string"
+              "$ref": "#/definitions/schedule"
             }
           ]
         },
@@ -13114,7 +13800,7 @@
               "type": "boolean"
             },
             {
-              "type": "string"
+              "$ref": "#/definitions/schedule"
             }
           ]
         },
@@ -13125,14 +13811,14 @@
               "type": "boolean"
             },
             {
-              "type": "string"
+              "$ref": "#/definitions/schedule"
             }
           ]
         },
-        "^seerr_add_missing_.+$": {"type": "boolean"},
-        "^seerr_add_existing_.+$": {"type": "boolean"},
-        "^seerr_instance_.+$": {"type": "string", "enum": ["standard", "4k", "both"]},
-        "^seerr_overrides_.+$": {"$ref": "#/definitions/seerr-overrides"},
+        "^seerr_add_missing_.+$": { "type": "boolean" },
+        "^seerr_instance_.+$": { "type": "string", "enum": ["standard", "4k", "both"] },
+        "^seerr_add_existing_.+$": { "type": "boolean" },
+        "^seerr_overrides_.+$": { "$ref": "#/definitions/seerr-overrides" },
         "^radarr_add_missing_.+$": {
           "description": "Override Radarr add_missing for a specific collection by key.",
           "type": "boolean"
@@ -13309,7 +13995,7 @@
           "type": "string"
         },
         "schedule": {
-          "type": "string"
+          "$ref": "#/definitions/schedule"
         },
         "visible_home": {
           "oneOf": [
@@ -13317,7 +14003,7 @@
               "type": "boolean"
             },
             {
-              "type": "string"
+              "$ref": "#/definitions/schedule"
             }
           ]
         },
@@ -13327,7 +14013,7 @@
               "type": "boolean"
             },
             {
-              "type": "string"
+              "$ref": "#/definitions/schedule"
             }
           ]
         },
@@ -13337,7 +14023,7 @@
               "type": "boolean"
             },
             {
-              "type": "string"
+              "$ref": "#/definitions/schedule"
             }
           ]
         },
@@ -13416,10 +14102,10 @@
           "type": "integer",
           "minimum": 1
         },
-        "seerr_add_missing": {"type": "boolean"},
-        "seerr_add_existing": {"type": "boolean"},
-        "seerr_instance": {"type": "string", "enum": ["standard", "4k", "both"]},
-        "seerr_overrides": {"$ref": "#/definitions/seerr-overrides"},
+        "seerr_add_missing": { "type": "boolean" },
+        "seerr_instance": { "type": "string", "enum": ["standard", "4k", "both"] },
+        "seerr_add_existing": { "type": "boolean" },
+        "seerr_overrides": { "$ref": "#/definitions/seerr-overrides" },
         "radarr_add_missing": {
           "type": "boolean"
         },
@@ -13561,6 +14247,798 @@
       "required": [],
       "dependentRequired": {}
     },
+    "seasonal-imdb-list-entry": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "list_id"
+          ],
+          "properties": {
+            "list_id": {
+              "type": "string",
+              "pattern": "^ls\\d+$"
+            },
+            "limit": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "sort_by": {
+              "type": "string",
+              "enum": [
+                "custom.asc",
+                "custom.desc",
+                "title.asc",
+                "title.desc",
+                "rating.asc",
+                "rating.desc",
+                "popularity.asc",
+                "popularity.desc",
+                "votes.asc",
+                "votes.desc",
+                "release.asc",
+                "release.desc",
+                "runtime.asc",
+                "runtime.desc",
+                "added.asc",
+                "added.desc"
+              ]
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "url": {
+              "type": "string"
+            },
+            "limit": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "url"
+          ]
+        },
+        {
+          "type": "string"
+        }
+      ]
+    },
+    "seasonal-imdb-search": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "limit": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "sort_by": {
+          "type": "string",
+          "enum": [
+            "popularity.asc",
+            "popularity.desc",
+            "title.asc",
+            "title.desc",
+            "rating.asc",
+            "rating.desc",
+            "votes.asc",
+            "votes.desc",
+            "box_office.asc",
+            "box_office.desc",
+            "runtime.asc",
+            "runtime.desc",
+            "year.asc",
+            "year.desc",
+            "release.asc",
+            "release.desc"
+          ]
+        },
+        "title": {
+          "type": "string"
+        },
+        "type": {
+          "type": [
+            "string",
+            "array"
+          ],
+          "items": {
+            "type": "string"
+          }
+        },
+        "type.not": {
+          "type": [
+            "string",
+            "array"
+          ],
+          "items": {
+            "type": "string"
+          }
+        },
+        "release.after": {
+          "type": "string"
+        },
+        "release.before": {
+          "type": "string"
+        },
+        "rating.gte": {
+          "type": "number",
+          "minimum": 0.1,
+          "maximum": 10
+        },
+        "rating.lte": {
+          "type": "number",
+          "minimum": 0.1,
+          "maximum": 10
+        },
+        "votes.gte": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "votes.lte": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "genre": {
+          "type": [
+            "string",
+            "array"
+          ],
+          "items": {
+            "type": "string"
+          }
+        },
+        "genre.any": {
+          "type": [
+            "string",
+            "array"
+          ],
+          "items": {
+            "type": "string"
+          }
+        },
+        "genre.not": {
+          "type": [
+            "string",
+            "array"
+          ],
+          "items": {
+            "type": "string"
+          }
+        },
+        "interests": {
+          "type": [
+            "string",
+            "array"
+          ],
+          "items": {
+            "type": "string"
+          }
+        },
+        "interests.any": {
+          "type": [
+            "string",
+            "array"
+          ],
+          "items": {
+            "type": "string"
+          }
+        },
+        "interests.not": {
+          "type": [
+            "string",
+            "array"
+          ],
+          "items": {
+            "type": "string"
+          }
+        },
+        "event": {
+          "type": [
+            "string",
+            "array"
+          ],
+          "items": {
+            "type": "string"
+          }
+        },
+        "event.winning": {
+          "type": [
+            "string",
+            "array"
+          ],
+          "items": {
+            "type": "string"
+          }
+        },
+        "imdb_top": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "imdb_bottom": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "topic": {
+          "type": [
+            "string",
+            "array"
+          ],
+          "items": {
+            "type": "string"
+          }
+        },
+        "topic.not": {
+          "type": [
+            "string",
+            "array"
+          ],
+          "items": {
+            "type": "string"
+          }
+        },
+        "company": {
+          "type": [
+            "string",
+            "array"
+          ],
+          "items": {
+            "type": "string"
+          }
+        },
+        "content_rating": {
+          "oneOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "rating"
+              ],
+              "properties": {
+                "rating": {
+                  "type": "string"
+                },
+                "region": {
+                  "type": "string",
+                  "minLength": 2,
+                  "maxLength": 2
+                }
+              }
+            },
+            {
+              "type": "array",
+              "items": {
+                "oneOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                      "rating"
+                    ],
+                    "properties": {
+                      "rating": {
+                        "type": "string"
+                      },
+                      "region": {
+                        "type": "string",
+                        "minLength": 2,
+                        "maxLength": 2
+                      }
+                    }
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        "country": {
+          "type": [
+            "string",
+            "array"
+          ],
+          "items": {
+            "type": "string"
+          }
+        },
+        "country.any": {
+          "type": [
+            "string",
+            "array"
+          ],
+          "items": {
+            "type": "string"
+          }
+        },
+        "country.not": {
+          "type": [
+            "string",
+            "array"
+          ],
+          "items": {
+            "type": "string"
+          }
+        },
+        "country.origin": {
+          "type": [
+            "string",
+            "array"
+          ],
+          "items": {
+            "type": "string"
+          }
+        },
+        "keyword": {
+          "type": [
+            "string",
+            "array"
+          ],
+          "items": {
+            "type": "string"
+          }
+        },
+        "keyword.any": {
+          "type": [
+            "string",
+            "array"
+          ],
+          "items": {
+            "type": "string"
+          }
+        },
+        "keyword.not": {
+          "type": [
+            "string",
+            "array"
+          ],
+          "items": {
+            "type": "string"
+          }
+        },
+        "series": {
+          "type": [
+            "string",
+            "array"
+          ],
+          "items": {
+            "type": "string"
+          }
+        },
+        "series.not": {
+          "type": [
+            "string",
+            "array"
+          ],
+          "items": {
+            "type": "string"
+          }
+        },
+        "list": {
+          "type": [
+            "string",
+            "array"
+          ],
+          "items": {
+            "type": "string"
+          }
+        },
+        "list.any": {
+          "type": [
+            "string",
+            "array"
+          ],
+          "items": {
+            "type": "string"
+          }
+        },
+        "list.not": {
+          "type": [
+            "string",
+            "array"
+          ],
+          "items": {
+            "type": "string"
+          }
+        },
+        "language": {
+          "type": [
+            "string",
+            "array"
+          ],
+          "items": {
+            "type": "string"
+          }
+        },
+        "language.any": {
+          "type": [
+            "string",
+            "array"
+          ],
+          "items": {
+            "type": "string"
+          }
+        },
+        "language.not": {
+          "type": [
+            "string",
+            "array"
+          ],
+          "items": {
+            "type": "string"
+          }
+        },
+        "language.primary": {
+          "type": [
+            "string",
+            "array"
+          ],
+          "items": {
+            "type": "string"
+          }
+        },
+        "popularity.gte": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "popularity.lte": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "cast": {
+          "type": [
+            "string",
+            "array"
+          ],
+          "items": {
+            "type": "string"
+          }
+        },
+        "cast.any": {
+          "type": [
+            "string",
+            "array"
+          ],
+          "items": {
+            "type": "string"
+          }
+        },
+        "cast.not": {
+          "type": [
+            "string",
+            "array"
+          ],
+          "items": {
+            "type": "string"
+          }
+        },
+        "character": {
+          "type": [
+            "string",
+            "array"
+          ],
+          "items": {
+            "type": "string"
+          }
+        },
+        "runtime.gte": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "runtime.lte": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "adult": {
+          "type": "boolean"
+        },
+        "alternate_version": {
+          "type": [
+            "string",
+            "array"
+          ],
+          "items": {
+            "type": "string"
+          }
+        },
+        "alternate_version.any": {
+          "type": [
+            "string",
+            "array"
+          ],
+          "items": {
+            "type": "string"
+          }
+        },
+        "alternate_version.not": {
+          "type": [
+            "string",
+            "array"
+          ],
+          "items": {
+            "type": "string"
+          }
+        },
+        "crazy_credit": {
+          "type": [
+            "string",
+            "array"
+          ],
+          "items": {
+            "type": "string"
+          }
+        },
+        "crazy_credit.any": {
+          "type": [
+            "string",
+            "array"
+          ],
+          "items": {
+            "type": "string"
+          }
+        },
+        "crazy_credit.not": {
+          "type": [
+            "string",
+            "array"
+          ],
+          "items": {
+            "type": "string"
+          }
+        },
+        "goof": {
+          "type": [
+            "string",
+            "array"
+          ],
+          "items": {
+            "type": "string"
+          }
+        },
+        "goof.any": {
+          "type": [
+            "string",
+            "array"
+          ],
+          "items": {
+            "type": "string"
+          }
+        },
+        "goof.not": {
+          "type": [
+            "string",
+            "array"
+          ],
+          "items": {
+            "type": "string"
+          }
+        },
+        "location": {
+          "type": [
+            "string",
+            "array"
+          ],
+          "items": {
+            "type": "string"
+          }
+        },
+        "location.any": {
+          "type": [
+            "string",
+            "array"
+          ],
+          "items": {
+            "type": "string"
+          }
+        },
+        "location.not": {
+          "type": [
+            "string",
+            "array"
+          ],
+          "items": {
+            "type": "string"
+          }
+        },
+        "plot": {
+          "type": [
+            "string",
+            "array"
+          ],
+          "items": {
+            "type": "string"
+          }
+        },
+        "plot.any": {
+          "type": [
+            "string",
+            "array"
+          ],
+          "items": {
+            "type": "string"
+          }
+        },
+        "plot.not": {
+          "type": [
+            "string",
+            "array"
+          ],
+          "items": {
+            "type": "string"
+          }
+        },
+        "quote": {
+          "type": [
+            "string",
+            "array"
+          ],
+          "items": {
+            "type": "string"
+          }
+        },
+        "quote.any": {
+          "type": [
+            "string",
+            "array"
+          ],
+          "items": {
+            "type": "string"
+          }
+        },
+        "quote.not": {
+          "type": [
+            "string",
+            "array"
+          ],
+          "items": {
+            "type": "string"
+          }
+        },
+        "soundtrack": {
+          "type": [
+            "string",
+            "array"
+          ],
+          "items": {
+            "type": "string"
+          }
+        },
+        "soundtrack.any": {
+          "type": [
+            "string",
+            "array"
+          ],
+          "items": {
+            "type": "string"
+          }
+        },
+        "soundtrack.not": {
+          "type": [
+            "string",
+            "array"
+          ],
+          "items": {
+            "type": "string"
+          }
+        },
+        "trivia": {
+          "type": [
+            "string",
+            "array"
+          ],
+          "items": {
+            "type": "string"
+          }
+        },
+        "trivia.any": {
+          "type": [
+            "string",
+            "array"
+          ],
+          "items": {
+            "type": "string"
+          }
+        },
+        "trivia.not": {
+          "type": [
+            "string",
+            "array"
+          ],
+          "items": {
+            "type": "string"
+          }
+        },
+        "topic.any": {
+          "type": [
+            "string",
+            "array"
+          ],
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "minProperties": 1,
+      "not": {
+        "required": [
+          "limit"
+        ],
+        "maxProperties": 1
+      }
+    },
+    "seasonal-mdblist-list-entry": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "url"
+      ],
+      "properties": {
+        "url": {
+          "type": "string",
+          "format": "uri"
+        },
+        "limit": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "sort_by": {
+          "type": "string"
+        }
+      }
+    },
+    "seasonal-letterboxd-list-entry": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "url"
+      ],
+      "properties": {
+        "url": {
+          "type": "string",
+          "format": "uri"
+        },
+        "limit": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "year": {
+          "oneOf": [
+            {
+              "type": "integer",
+              "minimum": 1000,
+              "maximum": 3000
+            },
+            {
+              "type": "string",
+              "pattern": "^(?:[12]\\d{3}|3000)(?:-(?:[12]\\d{3}|3000))?$"
+            }
+          ]
+        },
+        "rating": {
+          "oneOf": [
+            {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 10
+            },
+            {
+              "type": "string",
+              "pattern": "^(?:[1-9]|10)(?:-(?:[1-9]|10))?$"
+            }
+          ]
+        },
+        "note": {
+          "type": "string"
+        }
+      }
+    },
     "seasonal-template-vars": {
       "description": "Seasonal default",
       "type": "object",
@@ -13586,7 +15064,7 @@
           "type": "string"
         },
         "schedule": {
-          "type": "string"
+          "$ref": "#/definitions/schedule"
         },
         "visible_home": {
           "oneOf": [
@@ -13594,7 +15072,7 @@
               "type": "boolean"
             },
             {
-              "type": "string"
+              "$ref": "#/definitions/schedule"
             }
           ]
         },
@@ -13604,7 +15082,7 @@
               "type": "boolean"
             },
             {
-              "type": "string"
+              "$ref": "#/definitions/schedule"
             }
           ]
         },
@@ -13614,7 +15092,7 @@
               "type": "boolean"
             },
             {
-              "type": "string"
+              "$ref": "#/definitions/schedule"
             }
           ]
         },
@@ -13693,10 +15171,10 @@
           "type": "integer",
           "minimum": 1
         },
-        "seerr_add_missing": {"type": "boolean"},
-        "seerr_add_existing": {"type": "boolean"},
-        "seerr_instance": {"type": "string", "enum": ["standard", "4k", "both"]},
-        "seerr_overrides": {"$ref": "#/definitions/seerr-overrides"},
+        "seerr_add_missing": { "type": "boolean" },
+        "seerr_instance": { "type": "string", "enum": ["standard", "4k", "both"] },
+        "seerr_add_existing": { "type": "boolean" },
+        "seerr_overrides": { "$ref": "#/definitions/seerr-overrides" },
         "radarr_add_missing": {
           "type": "boolean"
         },
@@ -13867,7 +15345,17 @@
           "type": "string"
         },
         "sort_by": {
-          "type": "string"
+          "oneOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          ]
         },
         "collection_order": {
           "type": "string"
@@ -13884,10 +15372,498 @@
         "exclude": {
           "oneOf": [
             {
-              "type": "array"
+              "type": "string"
+            },
+            {
+              "type": "integer"
+            },
+            {
+              "type": "array",
+              "items": {
+                "oneOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "integer"
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        "emoji": {
+          "description": "Prefix an emoji to all seasonal collection titles.",
+          "type": "string"
+        },
+        "allowed_libraries": {
+          "description": "Limits which library types this default applies to.",
+          "oneOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          ]
+        },
+        "pre": {
+          "description": "Prefix before the collection order in the shared sort title.",
+          "type": "string"
+        },
+        "order": {
+          "description": "Override the sort order of a specific collection by key.",
+          "oneOf": [
+            {
+              "type": "number"
             },
             {
               "type": "string"
+            }
+          ]
+        },
+        "sort": {
+          "description": "Sort-title value used by the shared template.",
+          "type": "string"
+        },
+        "radarr_monitor": {
+          "description": "Monitor movies added to Radarr. The collection builder parses this as a boolean.",
+          "type": "boolean"
+        },
+        "sonarr_monitor": {
+          "type": "string",
+          "enum": [
+            "all",
+            "future",
+            "missing",
+            "existing",
+            "pilot",
+            "first",
+            "latest",
+            "none"
+          ]
+        },
+        "data": {
+          "description": "Replace seasonal keys and display names for the custom dynamic collection.",
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          }
+        },
+        "append_data": {
+          "description": "Add seasonal keys and display names to the default data.",
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          }
+        },
+        "remove_data": {
+          "description": "Remove keys from the default seasonal data.",
+          "oneOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "integer"
+            },
+            {
+              "type": "array",
+              "items": {
+                "oneOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "integer"
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        "title_format": {
+          "description": "Dynamic collection title format containing <<key_name>> or <<title>>.",
+          "type": "string"
+        },
+        "title_override": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          }
+        },
+        "key_name_override": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          }
+        },
+        "custom_keys": {
+          "type": "boolean"
+        },
+        "test": {
+          "type": "boolean"
+        },
+        "sync": {
+          "type": "boolean"
+        },
+        "remove_prefix": {
+          "oneOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          ]
+        },
+        "remove_suffix": {
+          "oneOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          ]
+        },
+        "other_name": {
+          "type": "string"
+        },
+        "append_exclude": {
+          "oneOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "integer"
+            },
+            {
+              "type": "array",
+              "items": {
+                "oneOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "integer"
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        "remove_exclude": {
+          "oneOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "integer"
+            },
+            {
+              "type": "array",
+              "items": {
+                "oneOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "integer"
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        "include": {
+          "oneOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "integer"
+            },
+            {
+              "type": "array",
+              "items": {
+                "oneOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "integer"
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        "append_include": {
+          "oneOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "integer"
+            },
+            {
+              "type": "array",
+              "items": {
+                "oneOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "integer"
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        "remove_include": {
+          "oneOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "integer"
+            },
+            {
+              "type": "array",
+              "items": {
+                "oneOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "integer"
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        "addons": {
+          "type": "object",
+          "additionalProperties": {
+            "oneOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "integer"
+              },
+              {
+                "type": "array",
+                "items": {
+                  "oneOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "integer"
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        },
+        "append_addons": {
+          "type": "object",
+          "additionalProperties": {
+            "oneOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "integer"
+              },
+              {
+                "type": "array",
+                "items": {
+                  "oneOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "integer"
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        },
+        "remove_addons": {
+          "type": "object",
+          "additionalProperties": {
+            "oneOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "integer"
+              },
+              {
+                "type": "array",
+                "items": {
+                  "oneOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "integer"
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        },
+        "url_logo": {
+          "type": "string",
+          "format": "uri"
+        },
+        "file_logo": {
+          "type": "string"
+        },
+        "url_square_art": {
+          "type": "string",
+          "format": "uri"
+        },
+        "file_square_art": {
+          "type": "string"
+        },
+        "tmdb_collection": {
+          "description": "TMDb Collection ID(s) or URL(s).",
+          "oneOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "string"
+            },
+            {
+              "type": "array",
+              "items": {
+                "oneOf": [
+                  {
+                    "type": "integer"
+                  },
+                  {
+                    "type": "string"
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        "tmdb_movie": {
+          "description": "TMDb Movie ID(s) or URL(s).",
+          "oneOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "string"
+            },
+            {
+              "type": "array",
+              "items": {
+                "oneOf": [
+                  {
+                    "type": "integer"
+                  },
+                  {
+                    "type": "string"
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        "imdb_list": {
+          "description": "IMDb list URLs, IDs, or structured list entries.",
+          "oneOf": [
+            {
+              "$ref": "#/definitions/seasonal-imdb-list-entry"
+            },
+            {
+              "type": "array",
+              "items": {
+                "$ref": "#/definitions/seasonal-imdb-list-entry"
+              }
+            }
+          ]
+        },
+        "imdb_search": {
+          "description": "One or more IMDb search dictionaries.",
+          "oneOf": [
+            {
+              "$ref": "#/definitions/seasonal-imdb-search"
+            },
+            {
+              "type": "array",
+              "items": {
+                "$ref": "#/definitions/seasonal-imdb-search"
+              }
+            }
+          ]
+        },
+        "mdblist_list": {
+          "oneOf": [
+            {
+              "type": "string"
+            },
+            {
+              "$ref": "#/definitions/seasonal-mdblist-list-entry"
+            },
+            {
+              "type": "array",
+              "items": {
+                "oneOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "$ref": "#/definitions/seasonal-mdblist-list-entry"
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        "letterboxd_list": {
+          "oneOf": [
+            {
+              "type": "string"
+            },
+            {
+              "$ref": "#/definitions/seasonal-letterboxd-list-entry"
+            },
+            {
+              "type": "array",
+              "items": {
+                "oneOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "$ref": "#/definitions/seasonal-letterboxd-list-entry"
+                  }
+                ]
+              }
             }
           ]
         }
@@ -13895,13 +15871,50 @@
       "required": [],
       "dependentRequired": {},
       "patternProperties": {
-        "^schedule_.+$": {
-          "type": "string"
+        "^use_(?!all$).+$": {
+          "description": "Disable a specific seasonal collection by key. Set to false to turn off.",
+          "type": "boolean"
         },
-        "^seerr_add_missing_.+$": {"type": "boolean"},
-        "^seerr_add_existing_.+$": {"type": "boolean"},
-        "^seerr_instance_.+$": {"type": "string", "enum": ["standard", "4k", "both"]},
-        "^seerr_overrides_.+$": {"$ref": "#/definitions/seerr-overrides"},
+        "^visible_home_.+$": {
+          "description": "Override Home Tab visibility for a specific collection by key.",
+          "oneOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "$ref": "#/definitions/schedule"
+            }
+          ]
+        },
+        "^visible_library_.+$": {
+          "description": "Override Library Tab visibility for a specific collection by key.",
+          "oneOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "$ref": "#/definitions/schedule"
+            }
+          ]
+        },
+        "^visible_shared_.+$": {
+          "description": "Override Shared Home visibility for a specific collection by key.",
+          "oneOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "$ref": "#/definitions/schedule"
+            }
+          ]
+        },
+        "^schedule_.+$": {
+          "$ref": "#/definitions/schedule"
+        },
+        "^seerr_add_missing_.+$": { "type": "boolean" },
+        "^seerr_instance_.+$": { "type": "string", "enum": ["standard", "4k", "both"] },
+        "^seerr_add_existing_.+$": { "type": "boolean" },
+        "^seerr_overrides_.+$": { "$ref": "#/definitions/seerr-overrides" },
         "^radarr_add_missing_.+$": {
           "description": "Override Radarr add_missing for a specific seasonal collection by key.",
           "type": "boolean"
@@ -13953,6 +15966,156 @@
               }
             }
           ]
+        },
+        "^name_.+$": {
+          "description": "Override the name of a specific collection by key.",
+          "type": "string"
+        },
+        "^summary_.+$": {
+          "description": "Override the summary of a specific collection by key.",
+          "type": "string"
+        },
+        "^order_.+$": {
+          "description": "Override the sort order of a specific collection by key.",
+          "oneOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "string"
+            }
+          ]
+        },
+        "^minimum_items_.+$": {
+          "description": "Override minimum_items for a specific collection by key.",
+          "type": "integer",
+          "minimum": 1
+        },
+        "^hub_priority_.+$": {
+          "description": "Override hub_priority for a specific collection by key.",
+          "type": "integer",
+          "minimum": 1
+        },
+        "^url_poster_.+$": {
+          "description": "Override the poster URL for a specific collection by key.",
+          "type": "string",
+          "format": "uri"
+        },
+        "^file_poster_.+$": {
+          "description": "Override the poster filepath for a specific collection by key.",
+          "type": "string"
+        },
+        "^url_background_.+$": {
+          "description": "Override the background URL for a specific collection by key.",
+          "type": "string",
+          "format": "uri"
+        },
+        "^file_background_.+$": {
+          "description": "Override the background filepath for a specific collection by key.",
+          "type": "string"
+        },
+        "^sonarr_add_missing_.+$": {
+          "description": "Override Sonarr add_missing for a specific collection by key.",
+          "type": "boolean"
+        },
+        "^sonarr_folder_.+$": {
+          "description": "Override Sonarr root_folder_path for a specific collection by key.",
+          "type": "string"
+        },
+        "^sonarr_monitor_existing_.+$": {
+          "description": "Override Sonarr monitor_existing for a specific collection by key.",
+          "type": "boolean"
+        },
+        "^sonarr_search_.+$": {
+          "description": "Override Sonarr search for a specific collection by key.",
+          "type": "boolean"
+        },
+        "^sonarr_tag_.+$": {
+          "description": "Override Sonarr tag for a specific collection by key.",
+          "oneOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          ]
+        },
+        "^sonarr_upgrade_existing_.+$": {
+          "description": "Override Sonarr upgrade_existing for a specific collection by key.",
+          "type": "boolean"
+        },
+        "^item_sonarr_tag_.+$": {
+          "description": "Override item_sonarr_tag for a specific collection by key.",
+          "oneOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          ]
+        },
+        "^limit_.+$": {
+          "description": "Override limit for a specific collection by key.",
+          "type": "integer",
+          "minimum": 1
+        },
+        "^sync_mode_.+$": {
+          "description": "Override the Sync Mode for a specific collection by key.",
+          "type": "string",
+          "enum": [
+            "sync",
+            "append"
+          ]
+        },
+        "^sort_by_.+$": {
+          "$ref": "#/definitions/seasonal-template-vars/properties/sort_by"
+        },
+        "^emoji_.+$": {
+          "$ref": "#/definitions/seasonal-template-vars/properties/emoji"
+        },
+        "^tmdb_collection_.+$": {
+          "$ref": "#/definitions/seasonal-template-vars/properties/tmdb_collection"
+        },
+        "^tmdb_movie_.+$": {
+          "$ref": "#/definitions/seasonal-template-vars/properties/tmdb_movie"
+        },
+        "^imdb_list_.+$": {
+          "$ref": "#/definitions/seasonal-template-vars/properties/imdb_list"
+        },
+        "^imdb_search_.+$": {
+          "$ref": "#/definitions/seasonal-template-vars/properties/imdb_search"
+        },
+        "^mdblist_list_.+$": {
+          "$ref": "#/definitions/seasonal-template-vars/properties/mdblist_list"
+        },
+        "^letterboxd_list_.+$": {
+          "$ref": "#/definitions/seasonal-template-vars/properties/letterboxd_list"
+        },
+        "^delete_collections_named_.+$": {
+          "$ref": "#/definitions/seasonal-template-vars/properties/delete_collections_named"
+        },
+        "^url_logo_.+$": {
+          "$ref": "#/definitions/seasonal-template-vars/properties/url_logo"
+        },
+        "^file_logo_.+$": {
+          "$ref": "#/definitions/seasonal-template-vars/properties/file_logo"
+        },
+        "^url_square_art_.+$": {
+          "$ref": "#/definitions/seasonal-template-vars/properties/url_square_art"
+        },
+        "^file_square_art_.+$": {
+          "$ref": "#/definitions/seasonal-template-vars/properties/file_square_art"
+        },
+        "^sonarr_monitor_(?!existing(?:_|$)).+$": {
+          "$ref": "#/definitions/seasonal-template-vars/properties/sonarr_monitor"
         }
       }
     },
@@ -14324,7 +16487,45 @@
             "critic",
             "audience",
             "user",
-            "floppy"
+            "tmdb",
+            "imdb",
+            "floppy",
+            "serializd",
+            "omdb",
+            "omdb_imdb",
+            "omdb_metascore",
+            "omdb_tomatoes",
+            "mdb",
+            "mdb_average",
+            "mdb_imdb",
+            "mdb_metacritic",
+            "mdb_metacriticuser",
+            "mdb_tomatoes",
+            "mdb_tomatoesaudience",
+            "mdb_tmdb",
+            "mdb_letterboxd",
+            "mdb_myanimelist",
+            "anidb",
+            "anidb_average",
+            "anidb_score",
+            "mal",
+            "plex_imdb",
+            "silo_imdb",
+            "plex_tmdb",
+            "silo_tmdb",
+            "plex_tomatoes",
+            "silo_tomatoes",
+            "plex_tomatoesaudience",
+            "silo_tomatoesaudience",
+            "silo_user",
+            "jellyfin_community",
+            "jellyfin_audience",
+            "jellyfin_critic",
+            "jellyfin_user",
+            "emby_community",
+            "emby_audience",
+            "emby_critic",
+            "emby_user"
           ]
         },
         "rating1_image": {
@@ -14380,7 +16581,45 @@
             "critic",
             "audience",
             "user",
-            "floppy"
+            "tmdb",
+            "imdb",
+            "floppy",
+            "serializd",
+            "omdb",
+            "omdb_imdb",
+            "omdb_metascore",
+            "omdb_tomatoes",
+            "mdb",
+            "mdb_average",
+            "mdb_imdb",
+            "mdb_metacritic",
+            "mdb_metacriticuser",
+            "mdb_tomatoes",
+            "mdb_tomatoesaudience",
+            "mdb_tmdb",
+            "mdb_letterboxd",
+            "mdb_myanimelist",
+            "anidb",
+            "anidb_average",
+            "anidb_score",
+            "mal",
+            "plex_imdb",
+            "silo_imdb",
+            "plex_tmdb",
+            "silo_tmdb",
+            "plex_tomatoes",
+            "silo_tomatoes",
+            "plex_tomatoesaudience",
+            "silo_tomatoesaudience",
+            "silo_user",
+            "jellyfin_community",
+            "jellyfin_audience",
+            "jellyfin_critic",
+            "jellyfin_user",
+            "emby_community",
+            "emby_audience",
+            "emby_critic",
+            "emby_user"
           ]
         },
         "rating2_image": {
@@ -14436,7 +16675,45 @@
             "critic",
             "audience",
             "user",
-            "floppy"
+            "tmdb",
+            "imdb",
+            "floppy",
+            "serializd",
+            "omdb",
+            "omdb_imdb",
+            "omdb_metascore",
+            "omdb_tomatoes",
+            "mdb",
+            "mdb_average",
+            "mdb_imdb",
+            "mdb_metacritic",
+            "mdb_metacriticuser",
+            "mdb_tomatoes",
+            "mdb_tomatoesaudience",
+            "mdb_tmdb",
+            "mdb_letterboxd",
+            "mdb_myanimelist",
+            "anidb",
+            "anidb_average",
+            "anidb_score",
+            "mal",
+            "plex_imdb",
+            "silo_imdb",
+            "plex_tmdb",
+            "silo_tmdb",
+            "plex_tomatoes",
+            "silo_tomatoes",
+            "plex_tomatoesaudience",
+            "silo_tomatoesaudience",
+            "silo_user",
+            "jellyfin_community",
+            "jellyfin_audience",
+            "jellyfin_critic",
+            "jellyfin_user",
+            "emby_community",
+            "emby_audience",
+            "emby_critic",
+            "emby_user"
           ]
         },
         "rating3_image": {
@@ -14487,18 +16764,9 @@
           ]
         },
         "region": {
+          "description": "Region for the streaming overlay, as an uppercase ISO 3166-1 code such as `US`, `GB` or `DE`. Picks the regional streaming services and the TMDb watch region.\nDefault: US",
           "type": "string",
-          "enum": [
-            "us",
-            "uk",
-            "ca",
-            "da",
-            "de",
-            "es",
-            "fr",
-            "it",
-            "pt-br"
-          ]
+          "pattern": "^[A-Z]{2}$"
         },
         "remove_overlays": {
           "type": "boolean"
@@ -14510,6 +16778,7 @@
           "type": "string",
           "enum": [
             "tmdb",
+            "server",
             "plex"
           ]
         },
@@ -15046,7 +17315,7 @@
         },
         "schedule": {
           "description": "Set the schedule for all playlists in this defaults file.",
-          "type": "string"
+          "allOf": [{"$ref": "#/definitions/schedule"}]
         },
         "delete_not_scheduled": {
           "description": "Delete playlists when not scheduled.",
@@ -15113,10 +17382,10 @@
             }
           ]
         },
-        "seerr_add_missing": {"type": "boolean"},
-        "seerr_add_existing": {"type": "boolean"},
-        "seerr_instance": {"type": "string", "enum": ["standard", "4k", "both"]},
-        "seerr_overrides": {"$ref": "#/definitions/seerr-overrides"},
+        "seerr_add_missing": { "type": "boolean" },
+        "seerr_instance": { "type": "string", "enum": ["standard", "4k", "both"] },
+        "seerr_add_existing": { "type": "boolean" },
+        "seerr_overrides": { "$ref": "#/definitions/seerr-overrides" },
         "radarr_add_missing": {
           "type": "boolean"
         },
@@ -15226,10 +17495,10 @@
           ]
         },
         "^mdblist_list_.+$": {},
-        "^seerr_add_missing_.+$": {"type": "boolean"},
-        "^seerr_add_existing_.+$": {"type": "boolean"},
-        "^seerr_instance_.+$": {"type": "string", "enum": ["standard", "4k", "both"]},
-        "^seerr_overrides_.+$": {"$ref": "#/definitions/seerr-overrides"},
+        "^seerr_add_missing_.+$": { "type": "boolean" },
+        "^seerr_instance_.+$": { "type": "string", "enum": ["standard", "4k", "both"] },
+        "^seerr_add_existing_.+$": { "type": "boolean" },
+        "^seerr_overrides_.+$": { "$ref": "#/definitions/seerr-overrides" },
         "^radarr_add_missing_.+$": {
           "type": "boolean"
         },
