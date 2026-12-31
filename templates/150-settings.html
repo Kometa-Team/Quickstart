@@ -702,6 +702,18 @@
           </div>
 
           <div class="form-check form-switch">
+            <input class="form-check-input" type="checkbox" id="allow_smart_fallback" name="allow_smart_fallback" value="true" {% if
+              data['settings'].get('allow_smart_fallback', true)|string|lower!='false' %}checked{% endif %}>
+            <input type="hidden" name="allow_smart_fallback" value="false">
+            <label class="form-check-label" for="allow_smart_fallback">
+              Allow Smart Fallback
+              <i class="bi bi-info-circle-fill text-info ms-3" data-bs-toggle="tooltip" data-bs-html="true"
+                title="When enabled, smart filters and smart labels become ordinary collections on servers that cannot do them.">
+              </i>
+            </label>
+          </div>
+
+          <div class="form-check form-switch">
             <input class="form-check-input" type="checkbox" id="show_unfiltered" name="show_unfiltered" value="true" {%
               if data['settings']['show_unfiltered']|string|lower=='true' %}checked{% endif %}>
             <input type="hidden" name="show_unfiltered" value="false">
@@ -968,6 +980,35 @@
             </div>
           </div>
 
+          <fieldset class="border rounded p-3 mb-2">
+            <legend class="fs-6">People Posters <a href="https://kometa.wiki/en/latest/config/people_posters/" target="_blank" rel="noopener">(wiki)</a></legend>
+            <p class="small text-muted">Optional. Leave blank to use Kometa's defaults.</p>
+            <div class="mb-2">
+              <label class="form-label" for="people_posters_original_repo">Original images repository</label>
+              <input class="form-control" type="text" id="people_posters_original_repo" name="people_posters_original_repo"
+                value="{{ data['settings'].get('people_posters_original_repo', '') }}" placeholder="Kometa-Team/People-Images-1500">
+            </div>
+            <div class="mb-2">
+              <label class="form-label" for="people_posters_transparent_repo">Transparent images repository</label>
+              <input class="form-control" type="text" id="people_posters_transparent_repo" name="people_posters_transparent_repo"
+                value="{{ data['settings'].get('people_posters_transparent_repo', '') }}" placeholder="Kometa-Team/People-Images-transparent-1500">
+            </div>
+            <div class="mb-2">
+              <label class="form-label" for="people_posters_branch">Branch</label>
+              <input class="form-control" type="text" id="people_posters_branch" name="people_posters_branch"
+                value="{{ data['settings'].get('people_posters_branch', '') }}" placeholder="Repository default">
+            </div>
+            <div class="mb-2">
+              <label class="form-label" for="people_posters_prune_days">Prune after days (0 keeps forever)</label>
+              <input class="form-control" type="number" min="0" id="people_posters_prune_days" name="people_posters_prune_days"
+                value="{{ data['settings'].get('people_posters_prune_days', '') }}" placeholder="90">
+            </div>
+            <div class="mb-2">
+              <label class="form-label" for="people_posters_render_limit">Posters per run (0 is no limit)</label>
+              <input class="form-control" type="number" min="0" id="people_posters_render_limit" name="people_posters_render_limit"
+                value="{{ data['settings'].get('people_posters_render_limit', '') }}" placeholder="250">
+            </div>
+          </fieldset>
 
         </div>
       </div>

@@ -454,7 +454,12 @@ def prepare_import_payload(
             # Top-level values
             for yaml_key, field_prefix in top_level_map.items():
                 if yaml_key in lib_cfg:
-                    libraries_data[f"{lib_id}-{field_prefix}"] = lib_cfg.get(yaml_key)
+                    value = lib_cfg.get(yaml_key)
+                    if yaml_key == "replace_overlaid_posters":
+                        # The select stores one string; "plex" is Kometa's alias for "server".
+                        sources = value if isinstance(value, list) else [value]
+                        value = ",".join("server" if source == "plex" else str(source) for source in sources)
+                    libraries_data[f"{lib_id}-{field_prefix}"] = value
                     report.add("imported", f"libraries.{lib_name}.{yaml_key}")
 
             # Library template variables

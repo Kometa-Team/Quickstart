@@ -339,6 +339,8 @@ def _expand_franchise_dynamic_child_overrides(template_vars):
 def _normalize_settings_section_value(key, value):
     if key == "auto_sort_hubs":
         return normalize_auto_sort_hubs(value)
+    if key == "allow_smart_fallback":
+        return False if str(value).strip().lower() == "false" else None
     if key == "ignore_ids":
         list_values = _parse_string_list(value)
         normalized = []
