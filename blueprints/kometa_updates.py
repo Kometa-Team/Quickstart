@@ -9,6 +9,7 @@ from flask import Blueprint, jsonify, request, session
 
 from modules import database, helpers, kometa_install, persistence
 from modules.kometa_integrity import current_integrity, format_integrity
+from modules.python_floor import MIN_PYTHON, find_python, missing_python_message, python_version
 from modules.background_jobs import (
     JOB_TARGET_PAGES,
     clear_active_background_job,
@@ -312,16 +313,27 @@ def validate_kometa_root():
     python_bin = bin_dir / ("python.exe" if is_windows else "python")
     pip_bin = bin_dir / ("pip.exe" if is_windows else "pip")
 
+    needs_floor = not kometa_version.startswith(("1.", "2."))
     if not venv_dir.exists():
+        python_cmd, rejected = find_python()
+        if not python_cmd:
+            message = missing_python_message(rejected)
+            log(f"❌ {message}")
+            return fail(message)
         log("📦 Creating virtual environment...")
         try:
-            subprocess.check_call([sys.executable, "-m", "venv", str(venv_dir)])
+            subprocess.check_call([*python_cmd, "-m", "venv", str(venv_dir)])
             log("✅ Virtual environment created.")
         except subprocess.CalledProcessError as e:
             log(f"❌ Failed to create venv: {str(e)}")
             return fail("Failed to create venv.")
     else:
         log("ℹ️ Virtual environment already exists.")
+        venv_version = python_version([str(python_bin)])
+        if needs_floor and venv_version and venv_version[:2] < MIN_PYTHON:
+            message = f"{missing_python_message([f'kometa-venv is {venv_version[0]}.{venv_version[1]}'])} Delete the kometa-venv folder so it can be rebuilt."
+            log(f"❌ {message}")
+            return fail(message)
 
     if not pip_bin.exists():
         log(f"❌ pip not found in venv at {pip_bin}")
