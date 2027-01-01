@@ -9,6 +9,19 @@ import { renderPlexSecurity } from './modules/plexSecurity.js'
 const hiddenSection = document.getElementById('hidden')
 const plexDbCache = document.getElementById('plexDbCache')
 
+// Out-of-range values are clamped by Kometa 3.0, so highlight them rather than block.
+function markDbCacheRange (input) {
+  const value = Number(input.value)
+  const outside = input.value !== '' && value !== 0 && (value < 8 || value > 1024)
+  document.getElementById('plex_db_cache_range')?.classList.toggle('text-warning', outside)
+}
+
+const dbCacheField = document.getElementById('plex_db_cache')
+if (dbCacheField) {
+  markDbCacheRange(dbCacheField)
+  dbCacheField.addEventListener('input', () => markDbCacheRange(dbCacheField))
+}
+
 function normalizeDbCacheValue (value) {
   const match = String(value ?? '').match(/\d+/)
   return match ? match[0] : ''
