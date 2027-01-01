@@ -179,6 +179,7 @@ ORDERED_CONFIG_SECTIONS = (
     ("libraries", "025-libraries"),
     ("playlist_files", "027-playlist_files"),
     ("settings", "150-settings"),
+    ("people_posters", "150-settings"),
     ("webhooks", "140-webhooks"),
     ("plex", "010-plex"),
     ("tmdb", "020-tmdb"),
@@ -236,6 +237,22 @@ def _strip_retired_trakt_fields(value):
             _strip_retired_trakt_fields(item)
 
 
+def _split_people_posters(config_data):
+    """Move the Settings page's people_posters_* fields to Kometa's root people_posters block."""
+    settings = (config_data.get("settings") or {}).get("settings")
+    if not isinstance(settings, dict):
+        return
+    block = {}
+    for key in [key for key in settings if key.startswith("people_posters_")]:
+        value = settings.pop(key)
+        if value in (None, ""):
+            continue
+        name = key.removeprefix("people_posters_")
+        block[name] = int(value) if name in ("prune_days", "render_limit") and str(value).isdigit() else value
+    if block:
+        config_data["people_posters"] = {"people_posters": block}
+
+
 def apply_final_transformations(config_data, library_types, *, optimize_defaults=True):
     """Run the fixed pre-dump transformation chain.
 
@@ -262,6 +279,7 @@ def apply_final_transformations(config_data, library_types, *, optimize_defaults
     staying stable.
     """
     _strip_mal_code_verifier(config_data)
+    _split_people_posters(config_data)
     _strip_retired_trakt_fields(config_data)
     config_data = _normalize_legacy_collection_template_vars(config_data)
     if optimize_defaults:

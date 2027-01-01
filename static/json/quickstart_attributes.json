@@ -271,6 +271,72 @@
       ]
     },
     {
+      "prefix": "top_level_replace_overlaid_posters",
+      "type": "select",
+      "accordion": "miscellaneous",
+      "media_types": [
+        "movie",
+        "show"
+      ],
+      "title": "Replace Overlaid Posters",
+      "wiki": "https://kometa.wiki/en/latest/config/libraries/#replace-overlaid-posters",
+      "description": "Where to get a replacement when a poster already has Kometa overlays on it. Without this, Kometa logs an error and skips the item.",
+      "tooltip_variant": "info",
+      "container_class": "",
+      "yml_location": "top_level",
+      "options": [
+        [
+          "",
+          "Disabled / Not Set"
+        ],
+        [
+          "tmdb",
+          "TMDb"
+        ],
+        [
+          "server",
+          "Media server"
+        ],
+        [
+          "server,tmdb",
+          "Media server, then TMDb"
+        ],
+        [
+          "tmdb,server",
+          "TMDb, then media server"
+        ]
+      ]
+    },
+    {
+      "prefix": "allow_smart_fallback",
+      "type": "select",
+      "accordion": "miscellaneous",
+      "media_types": [
+        "movie",
+        "show"
+      ],
+      "title": "Allow Smart Fallback",
+      "wiki": "https://kometa.wiki/en/latest/config/settings/#allow-smart-fallback",
+      "description": "Allow smart filters and smart labels to become ordinary collections where the server cannot do them.",
+      "tooltip_variant": "info",
+      "container_class": "",
+      "yml_location": "library_settings",
+      "options": [
+        [
+          "",
+          "Use global setting"
+        ],
+        [
+          "true",
+          "Allow"
+        ],
+        [
+          "false",
+          "Skip those collections"
+        ]
+      ]
+    },
+    {
       "prefix": "top_level_remove_overlays",
       "type": "boolean_toggle",
       "accordion": "overlays",
