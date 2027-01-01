@@ -69,7 +69,9 @@ container_class="border rounded p-3 mb-2", number_input=None
                     {% endif %}
                     {% if sources %}
                     <div class="row mb-3">
-                        {% for source, label, tooltip in sources %}
+                        {# Serializd genres are shows only; a movie library still shows one already switched on. #}
+                        {% for source, label, tooltip in sources if library.type == 'show' or prefix != 'mass_genre_update' or not source.startswith('serializd')
+                        or data['libraries'][library.id ~ '-attribute_' ~ prefix ~ '_' ~ source]|string|lower=='true' %}
                         <div class="col-md-6 mb-2">
                             <div class="form-check form-switch">
                                 <input class="form-check-input" type="checkbox"
