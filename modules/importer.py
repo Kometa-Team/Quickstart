@@ -360,6 +360,22 @@ def _build_attribute_sets(
     )
 
 
+def media_server_keys(config_data: dict) -> list[str]:
+    """Return the media server settings Quickstart cannot keep; importing them would retarget libraries to Plex."""
+    found = ["media_servers"] if "media_servers" in config_data else []
+    libraries = config_data.get("libraries")
+    if isinstance(libraries, dict):
+        for name, library in libraries.items():
+            if isinstance(library, dict):
+                found += [f"libraries.{name}.{key}" for key in ("server", "servers", "library_name", "plex") if key in library]
+    return found
+
+
+def media_server_refusal(keys: list[str]) -> str:
+    shown = ", ".join(keys[:5]) + (f" and {len(keys) - 5} more" if len(keys) > 5 else "")
+    return f"Nothing was imported. Quickstart supports one Plex server only, and this config uses settings it would lose: {shown}."
+
+
 def prepare_import_payload(
     config_data: dict,
     plex_movie_names: set[str],

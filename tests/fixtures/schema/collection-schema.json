@@ -6,48 +6,138 @@
     "additionalProperties": false,
     "properties": {
         "collections": { "$ref": "#/definitions/collections-map" },
+        "music_playlists": { "$ref": "#/definitions/music-playlists-map" },
         "templates": { "$ref": "#/definitions/templates-map" },
         "dynamic_collections": { "$ref": "#/definitions/dynamic-collections-map" },
         "external_templates": { "$ref": "#/definitions/external-templates-list" }
     },
     "definitions": {
+
         "seerr-overrides": {
             "type": "object",
             "additionalProperties": false,
             "properties": {
-                "standard": {
-                    "$ref": "#/definitions/seerr-request-overrides"
-                },
-                "4k": {
-                    "$ref": "#/definitions/seerr-request-overrides"
-                }
+                "standard": { "$ref": "#/definitions/seerr-request-overrides" },
+                "4k": { "$ref": "#/definitions/seerr-request-overrides" }
             }
         },
         "seerr-request-overrides": {
             "type": "object",
             "additionalProperties": false,
             "properties": {
-                "server_id": {
-                    "type": "integer",
-                    "minimum": 1
-                },
-                "quality_profile": {
-                    "oneOf": [
-                        {
-                            "type": "integer",
-                            "minimum": 1
-                        },
-                        {
-                            "type": "string",
-                            "minLength": 1
-                        }
-                    ]
-                },
-                "root_folder": {
-                    "type": "string",
-                    "minLength": 1
-                }
+                "server_id": { "type": "integer", "minimum": 1 },
+                "quality_profile": { "oneOf": [{ "type": "integer", "minimum": 1 }, { "type": "string", "minLength": 1 }] },
+                "root_folder": { "type": "string", "minLength": 1 }
             }
+        },
+
+        "lastfm-user-top-artists-entry": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["username"],
+            "properties": {
+                "username": { "type": "string", "minLength": 1 },
+                "period": { "type": "string", "enum": ["overall", "7day", "1month", "3month", "6month", "12month"] },
+                "limit": { "type": "integer", "minimum": 1, "maximum": 1000 }
+            }
+        },
+
+        "ytmusic-list-entry": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["playlist"],
+            "properties": {
+                "playlist": { "type": "string" },
+                "limit": { "type": "integer", "minimum": 1 }
+            }
+        },
+
+        "ytmusic-top-artists-entry": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+                "country": { "type": "string" }
+            }
+        },
+
+        "spotify-chart-entry": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["country", "chart"],
+            "properties": {
+                "country": { "type": "string", "minLength": 1 },
+                "chart": { "type": "string", "enum": ["daily", "weekly"] }
+            }
+        },
+
+        "kworb-music-chart-entry": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["country"],
+            "properties": {
+                "country": { "type": "string", "enum": ["US", "UK", "JP", "DE", "FR", "IT", "RU"] },
+                "type": { "type": "string", "enum": ["track", "song", "album"] }
+            }
+        },
+
+        "lastfm-user-loved-tracks-entry": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["username"],
+            "properties": {
+                "username": { "type": "string", "minLength": 1 },
+                "limit": { "type": "integer", "minimum": 1, "maximum": 1000 }
+            }
+        },
+
+        "lastfm-user-recent-tracks-entry": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["username"],
+            "properties": {
+                "username": { "type": "string", "minLength": 1 },
+                "limit": { "type": "integer", "minimum": 1, "maximum": 1000 },
+                "from": { "type": "integer", "minimum": 1 },
+                "to": { "type": "integer", "minimum": 1 }
+            }
+        },
+
+        "lastfm-user-tags-entry": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["username", "tag"],
+            "properties": {
+                "username": { "type": "string", "minLength": 1 },
+                "tag": { "type": "string", "minLength": 1 },
+                "limit": { "type": "integer", "minimum": 1, "maximum": 1000 }
+            }
+        },
+
+        "last-tag-charts-entry": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["tag"],
+            "properties": {
+                "tag": { "type": "string", "minLength": 1 },
+                "limit": { "type": "integer", "minimum": 1, "maximum": 1000 }
+            }
+        },
+
+        "lastfm-global-chart-entry": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["limit"],
+            "properties": {
+                "limit": { "type": "integer", "minimum": 1, "maximum": 1000 }
+            }
+        },
+
+        "schedule": {
+            "description": "A single schedule expression or a non-empty list of expressions evaluated with OR logic.",
+            "oneOf": [
+                { "type": "string" },
+                { "type": "array", "items": { "type": "string" }, "minItems": 1 }
+            ]
         },
 
         "collections-map": {
@@ -55,6 +145,17 @@
             "description": "A mapping of collection names to their definitions.",
             "type": "object",
             "additionalProperties": { "$ref": "#/definitions/collection-definition" }
+        },
+
+        "music-playlists-map": {
+            "title": "music_playlists",
+            "description": "A mapping of Plex music playlist names to music builders or smart playlist filters.",
+            "type": "object",
+            "additionalProperties": {
+                "type": "object",
+                "description": "A music playlist definition. Music builders and smart_filter, smart_label, or smart_url are supported.",
+                "additionalProperties": true
+            }
         },
 
         "collection-definition": {
@@ -79,6 +180,38 @@
                         }
                     ]
                 },
+
+                "ytmusic_list": {
+                    "description": "YouTube Music playlist URL, ID, or entry object for a track-level Plex music collection.",
+                    "oneOf": [
+                        { "type": "string" },
+                        { "$ref": "#/definitions/ytmusic-list-entry" },
+                        { "type": "array", "items": { "oneOf": [{ "type": "string" }, { "$ref": "#/definitions/ytmusic-list-entry" }] } }
+                    ]
+                },
+
+                "ytmusic_top_artists": {
+                    "description": "YouTube Music top artists chart for an artist-level Plex music collection.",
+                    "oneOf": [
+                        { "type": "boolean" },
+                        { "type": "string" },
+                        { "$ref": "#/definitions/ytmusic-top-artists-entry" },
+                        { "type": "array", "items": { "oneOf": [{ "type": "boolean" }, { "type": "string" }, { "$ref": "#/definitions/ytmusic-top-artists-entry" }] } }
+                    ]
+                },
+                "spotify_chart": {
+                    "description": "Kworb Spotify daily or weekly country chart for a track-level Plex music collection.",
+                    "$ref": "#/definitions/spotify-chart-entry"
+                },
+                "apple_chart": {
+                    "description": "Kworb Apple Music country chart, matched to track or album items in a Plex music library.",
+                    "$ref": "#/definitions/kworb-music-chart-entry"
+                },
+                "itunes_chart": {
+                    "description": "Kworb iTunes country chart, matched to track or album items in a Plex music library.",
+                    "$ref": "#/definitions/kworb-music-chart-entry"
+                },
+
                 "variables": { "type": "object", "additionalProperties": true },
 
                 "blank_collection": { "type": "boolean", "description": "Create the collection with no builders and no items." },
@@ -128,7 +261,7 @@
                     ]
                 },
                 "save_report": { "type": "boolean" },
-                "schedule": { "type": "string" },
+                "schedule": { "$ref": "#/definitions/schedule" },
                 "server_preroll": {
                     "description": "Sets Plex's Movie pre-roll video.",
                     "oneOf": [
@@ -140,8 +273,13 @@
                 "show_missing": { "type": "boolean" },
                 "show_unfiltered": { "type": "boolean" },
                 "sync_missing_to_trakt_list": { "type": "boolean" },
+                "sync_missing_to_flicklist_list": { "type": "boolean" },
+                "sync_missing_to_wetrakr_list": { "type": "boolean" },
                 "sync_mode": { "type": "string", "enum": ["sync", "append"] },
-                "sync_to_trakt_list": { "type": "string", "description": "Trakt list slug to sync this definition to." },
+                "list_export": { "type": "object", "required": ["source", "name"], "properties": { "source": { "type": "string", "enum": ["mdblist", "flicklist", "wetrakr", "tmdb", "floppy"] }, "name": { "oneOf": [{ "type": "string", "minLength": 1 }, { "type": "integer" }] }, "mode": { "type": "string", "enum": ["sync", "append"], "default": "sync" } }, "additionalProperties": false, "description": "Export builder results to a list. Sync removes items absent from the results, including when the results are empty; append only adds items." },
+                "sync_to_mdb_list": { "oneOf": [{ "type": "string" }, { "type": "object", "required": ["name"], "properties": { "name": { "type": "string" }, "mode": { "type": "string", "enum": ["sync", "append"], "default": "sync" } }, "additionalProperties": false }], "description": "MDBList list name, optionally with sync or append mode." },
+                "sync_to_flicklist_list": { "oneOf": [{ "type": "string" }, { "type": "integer" }], "description": "FlickList list id or name to sync this definition to. Created automatically if no matching list is found among your own lists." },
+                "sync_to_wetrakr_list": { "oneOf": [{ "type": "string" }, { "type": "integer" }], "description": "WeTrakr list id or name to sync this definition to. Created automatically if no matching list is found among your own lists." },
                 "test": { "type": "boolean" },
                 "tmdb_birthday": {
                     "type": "object", "additionalProperties": false,
@@ -163,6 +301,7 @@
                 "label.remove": { "$ref": "#/definitions/tag-value" },
                 "label.sync": { "$ref": "#/definitions/tag-value" },
                 "sort_title": { "type": "string" },
+                "silo_shelf": { "type": "string", "pattern": "\\S" },
                 "tmdb_person": {
                     "oneOf": [
                         { "type": "string" }, { "type": "integer" },
@@ -171,9 +310,9 @@
                 },
                 "tmdb_person_offset": { "type": "integer", "minimum": 0 },
                 "url_theme": { "type": "string", "format": "uri" },
-                "visible_home": { "oneOf": [{ "type": "boolean" }, { "type": "string" }] },
-                "visible_library": { "oneOf": [{ "type": "boolean" }, { "type": "string" }] },
-                "visible_shared": { "oneOf": [{ "type": "boolean" }, { "type": "string" }] },
+                "visible_home": { "oneOf": [{ "type": "boolean" }, { "$ref": "#/definitions/schedule" }] },
+                "visible_library": { "oneOf": [{ "type": "boolean" }, { "$ref": "#/definitions/schedule" }] },
+                "visible_shared": { "oneOf": [{ "type": "boolean" }, { "$ref": "#/definitions/schedule" }] },
 
                 "summary": { "type": "string" },
                 "letterboxd_description": { "type": "string" },
@@ -181,11 +320,15 @@
                 "tmdb_description": { "oneOf": [{ "type": "string" }, { "type": "integer" }] },
                 "tmdb_summary": { "oneOf": [{ "type": "string" }, { "type": "integer" }] },
                 "trakt_description": { "type": "string" },
+                "yamtrack_description": { "type": "string" },
+                "flicklist_description": { "type": "string" },
+                "wetrakr_description": { "type": "string" },
                 "tvdb_description": { "type": "string" },
                 "tvdb_summary": { "oneOf": [{ "type": "string" }, { "type": "integer" }] },
 
                 "file_poster": { "type": "string" },
                 "url_poster": { "type": "string", "format": "uri" },
+                "people_poster": { "oneOf": [{ "type": "string" }, { "type": "object", "additionalProperties": false, "properties": { "name": { "type": "string" }, "style": { "type": "string", "enum": ["bw", "diiivoy", "diiivoycolor", "rainier", "signature", "original", "orig", "1500", "transparent", "transparent-1500"] } }, "required": ["name"] }], "description": "People Poster generated by Kometa from the People-Images repositories: a person's name, or name and style." },
                 "tmdb_poster": { "oneOf": [{ "type": "string" }, { "type": "integer" }] },
                 "tmdb_list_poster": { "oneOf": [{ "type": "string" }, { "type": "integer" }] },
                 "tmdb_profile": { "oneOf": [{ "type": "string" }, { "type": "integer" }] },
@@ -196,6 +339,9 @@
                 "url_background": { "type": "string", "format": "uri" },
                 "tmdb_background": { "oneOf": [{ "type": "string" }, { "type": "integer" }] },
                 "tvdb_background": { "oneOf": [{ "type": "string" }, { "type": "integer" }] },
+
+                "file_logo": { "type": "string" },
+                "url_logo": { "type": "string", "format": "uri" },
 
                 "smart_label": {
                     "description": "Make this a Smart Label Collection.",
@@ -217,19 +363,52 @@
                         { "type": "array", "items": { "$ref": "#/definitions/plex-filter-block" } }
                     ]
                 },
-                "plex_all": { "type": "boolean", "description": "Get every item in the library." },
-                "plex_search": {
+                "library_all": { "type": "boolean", "description": "Get every item in the library." },
+                "plex_all": { "type": "boolean", "deprecated": true, "description": "Deprecated: use library_all." },
+                "jellyfin_all": { "type": "boolean", "deprecated": true, "description": "Deprecated: use library_all." },
+                "emby_all": { "type": "boolean", "deprecated": true, "description": "Deprecated: use library_all." },
+                "silo_all": { "type": "boolean", "deprecated": true, "description": "Deprecated: use library_all." },
+                "plex_id": {
+                    "description": "Plex metadata ID(s) or full plex:// GUID(s).",
+                    "oneOf": [
+                        { "type": "string" },
+                        { "type": "array", "items": { "type": "string" } }
+                    ]
+                },
+                "plex_rating_key": {
+                    "description": "Plex rating key(s).",
+                    "oneOf": [
+                        { "type": "integer" }, { "type": "string" },
+                        { "type": "array", "items": { "oneOf": [{ "type": "integer" }, { "type": "string" }] } }
+                    ]
+                },
+                "library_search": {
+                    "description": "Select items in the library with all/any conditions, sort_by and limit.",
                     "oneOf": [
                         { "$ref": "#/definitions/plex-filter-block" },
                         { "type": "array", "items": { "$ref": "#/definitions/plex-filter-block" } }
                     ]
+                },
+                "plex_search": {
+                    "deprecated": true,
+                    "description": "Deprecated: use library_search.",
+                    "oneOf": [
+                        { "$ref": "#/definitions/plex-filter-block" },
+                        { "type": "array", "items": { "$ref": "#/definitions/plex-filter-block" } }
+                    ]
+                },
+                "server_watchlist": {
+                    "type": "string",
+                    "enum": ["title.asc", "title.desc", "release.asc", "release.desc", "critic_rating.asc", "critic_rating.desc", "added.asc", "added.desc"],
+                    "description": "Get the native server watchlist. Plex supports all sorts; Silo supports title, release and critic_rating. Jellyfin and Emby are unsupported."
                 },
                 "plex_watchlist": {
                     "type": "string",
                     "enum": ["title.asc", "title.desc", "release.asc", "release.desc", "critic_rating.asc", "critic_rating.desc", "added.asc", "added.desc"],
                     "description": "Get every item in your Watchlist, sorted by the given option."
                 },
-                "plex_pilots": { "type": "boolean", "description": "Get the first episode of every show. Requires builder_level: episode." },
+                "library_pilots": { "type": "boolean", "description": "Get the first episode of every show. Requires builder_level: episode and a show library." },
+                "plex_pilots": { "type": "boolean", "deprecated": true, "description": "Deprecated: use library_pilots." },
                 "plex_collectionless": { "$ref": "#/definitions/plex-collectionless-block" },
 
                 "tmdb_collection": {
@@ -475,43 +654,22 @@
                     "$ref": "#/definitions/imdb-search-block"
                 },
 
-                "trakt_list": {
-                    "description": "Trakt List URL(s).",
-                    "oneOf": [
-                        { "type": "string" },
-                        { "type": "array", "items": { "type": "string" } }
-                    ]
-                },
-                "trakt_list_details": {
-                    "description": "Trakt List URL(s). Also fetches description.",
-                    "oneOf": [
-                        { "type": "string" },
-                        { "type": "array", "items": { "type": "string" } }
-                    ]
-                },
-                "trakt_chart": {
-                    "description": "Trakt chart query.",
-                    "oneOf": [
-                        { "$ref": "#/definitions/trakt-chart-entry" },
-                        { "type": "array", "items": { "$ref": "#/definitions/trakt-chart-entry" } }
-                    ]
-                },
-                "trakt_userlist": {
-                    "description": "Trakt User list(s).",
-                    "oneOf": [
-                        { "$ref": "#/definitions/trakt-userlist-entry" },
-                        { "type": "array", "items": { "$ref": "#/definitions/trakt-userlist-entry" } }
-                    ]
-                },
-                "trakt_recommendations": { "type": "integer", "minimum": 1, "maximum": 100, "description": "Number of Trakt personal recommendations." },
-                "trakt_boxoffice": { "type": "boolean", "description": "Get Trakt's Top Box Office movies (always 10)." },
-                "trakt_trending": { "type": "integer", "minimum": 1 },
-                "trakt_popular": { "type": "integer", "minimum": 1 },
-
                 "tautulli_popular": { "$ref": "#/definitions/tautulli-builder-block" },
+                "tautulli_top": { "$ref": "#/definitions/tautulli-builder-block" },
                 "tautulli_watched": { "$ref": "#/definitions/tautulli-builder-block" },
+                "tracearr_history": { "$ref": "#/definitions/tracearr-builder-block" },
+                "tracearr_popular": { "$ref": "#/definitions/tracearr-builder-block" },
+                "tracearr_watched": { "$ref": "#/definitions/tracearr-builder-block" },
+                "tracearr_trending": { "$ref": "#/definitions/tracearr-builder-block" },
+                "tracearr_rewatched": { "$ref": "#/definitions/tracearr-builder-block" },
+                "tracearr_completed": { "$ref": "#/definitions/tracearr-builder-block" },
+                "tracearr_binged": { "$ref": "#/definitions/tracearr-builder-block" },
+                "tracearr_transcoded": { "$ref": "#/definitions/tracearr-builder-block" },
+                "tracearr_watch_time": { "$ref": "#/definitions/tracearr-builder-block" },
+                "tracearr_watched_media": { "$ref": "#/definitions/tracearr-watched-media-builder-block" },
 
                 "radarr_all": { "type": "boolean", "description": "Get all movies in Radarr." },
+                "seerr_requests": { "type": "boolean", "description": "Movies or shows from Seerr requests that are already in this library." },
                 "radarr_taglist": {
                     "description": "Get Radarr movies by tag(s). Leave blank for untagged movies.",
                     "oneOf": [
@@ -531,6 +689,94 @@
                     ]
                 },
 
+                "lidarr_all": { "type": "boolean", "description": "Get all artists in Lidarr." },
+                "lidarr_taglist": {
+                    "description": "Get Lidarr artists by tag(s). Leave blank for untagged artists.",
+                    "oneOf": [
+                        { "type": "string" },
+                        { "type": "null" },
+                        { "type": "array", "items": { "type": "string" } }
+                    ]
+                },
+
+                "lastfm_user_top_artists": {
+                    "description": "Get a user's most-played artists from Last.fm for a Plex music library.",
+                    "oneOf": [
+                        { "type": "string" },
+                        { "$ref": "#/definitions/lastfm-user-top-artists-entry" },
+                        { "type": "array", "items": { "oneOf": [{ "type": "string" }, { "$ref": "#/definitions/lastfm-user-top-artists-entry" }] } }
+                    ]
+                },
+
+                "lastfm_user_top_albums": {
+                    "description": "Get a user's most-played albums from Last.fm for an album-level Plex music collection.",
+                    "oneOf": [
+                        { "type": "string" },
+                        { "$ref": "#/definitions/lastfm-user-top-artists-entry" },
+                        { "type": "array", "items": { "oneOf": [{ "type": "string" }, { "$ref": "#/definitions/lastfm-user-top-artists-entry" }] } }
+                    ]
+                },
+
+                "lastfm_user_top_tracks": {
+                    "description": "Get a user's most-played tracks from Last.fm for a track-level Plex music collection.",
+                    "oneOf": [
+                        { "type": "string" },
+                        { "$ref": "#/definitions/lastfm-user-top-artists-entry" },
+                        { "type": "array", "items": { "oneOf": [{ "type": "string" }, { "$ref": "#/definitions/lastfm-user-top-artists-entry" }] } }
+                    ]
+                },
+
+                "lastfm_user_loved_tracks": {
+                    "description": "Get a user's loved tracks from Last.fm for a track-level Plex music collection.",
+                    "oneOf": [
+                        { "type": "string" },
+                        { "$ref": "#/definitions/lastfm-user-loved-tracks-entry" },
+                        { "type": "array", "items": { "oneOf": [{ "type": "string" }, { "$ref": "#/definitions/lastfm-user-loved-tracks-entry" }] } }
+                    ]
+                },
+
+                "lastfm_user_recent_tracks": {
+                    "description": "Get a user's recently played tracks from Last.fm for a track-level Plex music collection.",
+                    "oneOf": [
+                        { "type": "string" },
+                        { "$ref": "#/definitions/lastfm-user-recent-tracks-entry" },
+                        { "type": "array", "items": { "oneOf": [{ "type": "string" }, { "$ref": "#/definitions/lastfm-user-recent-tracks-entry" }] } }
+                    ]
+                },
+
+                "lastfm_user_tags": {
+                    "description": "Get a user's personally tagged artists, albums, or tracks from Last.fm for a Plex music collection.",
+                    "oneOf": [
+                        { "$ref": "#/definitions/lastfm-user-tags-entry" },
+                        { "type": "array", "items": { "$ref": "#/definitions/lastfm-user-tags-entry" } }
+                    ]
+                },
+
+                "lastfm_tag_charts": {
+                    "description": "Get Last.fm's top artists, albums, or tracks for a tag for a Plex music collection.",
+                    "oneOf": [
+                        { "type": "string" },
+                        { "$ref": "#/definitions/last-tag-charts-entry" },
+                        { "type": "array", "items": { "oneOf": [{ "type": "string" }, { "$ref": "#/definitions/last-tag-charts-entry" }] } }
+                    ]
+                },
+
+                "lastfm_chart_top_artists": {
+                    "description": "Get the global Last.fm top artists API chart for an artist-level Plex music collection.",
+                    "oneOf": [
+                        { "type": "integer", "minimum": 1, "maximum": 1000 },
+                        { "$ref": "#/definitions/lastfm-global-chart-entry" }
+                    ]
+                },
+
+                "lastfm_chart_top_tracks": {
+                    "description": "Get the global Last.fm top tracks API chart for a track-level Plex music collection.",
+                    "oneOf": [
+                        { "type": "integer", "minimum": 1, "maximum": 1000 },
+                        { "$ref": "#/definitions/lastfm-global-chart-entry" }
+                    ]
+                },
+
                 "mdblist_list": {
                     "description": "MDBList List URL(s) or object with url and limit.",
                     "oneOf": [
@@ -539,6 +785,27 @@
                         { "type": "array", "items": { "oneOf": [{ "type": "string" }, { "$ref": "#/definitions/mdblist-list-entry" }] } }
                     ]
                 },
+                "mdblist_list_details": {
+                    "description": "Like mdblist_list, and also uses the first list's description as the collection summary.",
+                    "oneOf": [
+                        { "type": "string" },
+                        { "$ref": "#/definitions/mdblist-list-entry" },
+                        { "type": "array", "items": { "oneOf": [{ "type": "string" }, { "$ref": "#/definitions/mdblist-list-entry" }] } }
+                    ]
+                },
+                "mdblist_watchlist": {
+                    "description": "Fetches the authenticated MDBList user's watchlist. Uses the current movie or show library type.",
+                    "type": "boolean",
+                    "const": true
+                },
+                "mdblist_userlist": {
+                    "description": "Fetches the authenticated MDBList user's watchlist, watched history, collection, ratings, or dropped shows. Uses the current movie or show library type.",
+                    "oneOf": [
+                        { "$ref": "#/definitions/mdblist-userlist-entry" },
+                        { "type": "array", "items": { "$ref": "#/definitions/mdblist-userlist-entry" } }
+                    ]
+                },
+                "mdblist_streaming": { "$ref": "#/definitions/mdblist-streaming-entry" },
 
                 "letterboxd_list": {
                     "description": "Letterboxd List URL(s).",
@@ -556,6 +823,49 @@
                         { "type": "array", "items": { "oneOf": [{ "type": "string" }, { "$ref": "#/definitions/letterboxd-list-entry" }] } }
                     ]
                 },
+                "serializd_list": {
+                    "description": "Serializd public list URL(s). Show libraries only.",
+                    "oneOf": [
+                        { "type": "string", "format": "uri", "pattern": "^https?://(www\\.)?serializd\\.com/list/(?:.+-)?[0-9]+/?$" },
+                        { "type": "array", "items": { "type": "string", "format": "uri", "pattern": "^https?://(www\\.)?serializd\\.com/list/(?:.+-)?[0-9]+/?$" } }
+                    ]
+                },
+                "serializd_watchlist": {
+                    "description": "Serializd username, 'me', or user watchlist URL(s). Show libraries only.",
+                    "oneOf": [
+                        { "type": "string" },
+                        { "type": "array", "items": { "type": "string" } }
+                    ]
+                },
+                "serializd_trending": {
+                    "description": "Maximum number of shows from Serializd's Trending TV Shows chart.",
+                    "type": "integer",
+                    "minimum": 1
+                },
+                "serializd_popular": {
+                    "description": "Maximum number of shows from Serializd's Popular TV Shows chart.",
+                    "type": "integer",
+                    "minimum": 1
+                },
+                "serializd_featured": {
+                    "description": "Maximum number of shows from Serializd's Featured Shows chart.",
+                    "type": "integer",
+                    "minimum": 1
+                },
+                "letterboxd_crew": {
+                    "description": "Movies credited to a Letterboxd person in a selected role.",
+                    "oneOf": [
+                        { "$ref": "#/definitions/letterboxd-crew-entry" },
+                        { "type": "array", "items": { "$ref": "#/definitions/letterboxd-crew-entry" } }
+                    ]
+                },
+                "letterboxd_studio": { "$ref": "#/definitions/letterboxd-studio-builder" },
+                "letterboxd_country": { "$ref": "#/definitions/letterboxd-country-builder" },
+                "letterboxd_language": { "$ref": "#/definitions/letterboxd-language-builder" },
+                "letterboxd_genre": { "$ref": "#/definitions/letterboxd-genre-builder" },
+                "letterboxd_theme": { "$ref": "#/definitions/letterboxd-theme-builder" },
+                "letterboxd_similar": { "$ref": "#/definitions/letterboxd-similar-builder" },
+                "letterboxd_collection": { "$ref": "#/definitions/letterboxd-collection-builder" },
                 "letterboxd_user_films": {
                     "description": "Letterboxd user films page(s).",
                     "oneOf": [
@@ -586,6 +896,137 @@
                         { "type": "string" },
                         { "$ref": "#/definitions/letterboxd-user-page-entry" },
                         { "type": "array", "items": { "oneOf": [{ "type": "string" }, { "$ref": "#/definitions/letterboxd-user-page-entry" }] } }
+                    ]
+                },
+                "yamtrack_list": {
+                    "description": "YamTrack List URL(s).",
+                    "oneOf": [{ "type": "string" }, { "type": "array", "items": { "type": "string" } }]
+                },
+                "floppy_list": {
+                    "description": "Floppy List URL(s).",
+                    "$ref": "#/definitions/floppy-list-builder"
+                },
+                "floppy_list_details": {
+                    "description": "Floppy List URL(s). Also fetches the list description.",
+                    "$ref": "#/definitions/floppy-list-builder"
+                },
+                "floppy_tracked": {
+                    "description": "Floppy tracked items filtered by status and type.",
+                    "$ref": "#/definitions/floppy-tracked"
+                },
+                "yamtrack_list_details": {
+                    "description": "YamTrack List URL(s). Also fetches description.",
+                    "oneOf": [{ "type": "string" }, { "type": "array", "items": { "type": "string" } }]
+                },
+                "yamtrack_tracked": {
+                    "description": "YamTrack tracked movies and shows filtered by status.",
+                    "$ref": "#/definitions/yamtrack-tracked"
+                },
+                "listrr_list": {
+                    "description": "Listrr list id, site URL, or object with url/list_id, sort_by, and limit.",
+                    "oneOf": [
+                        { "type": "string" },
+                        { "$ref": "#/definitions/listrr-list-entry" },
+                        { "type": "array", "items": { "oneOf": [{ "type": "string" }, { "$ref": "#/definitions/listrr-list-entry" }] } }
+                    ]
+                },
+                "listrr_list_details": {
+                    "description": "Listrr list id, site URL, or object with url/list_id, sort_by, and limit. Also stores the first list description as the collection summary.",
+                    "oneOf": [
+                        { "type": "string" },
+                        { "$ref": "#/definitions/listrr-list-entry" },
+                        { "type": "array", "items": { "oneOf": [{ "type": "string" }, { "$ref": "#/definitions/listrr-list-entry" }] } }
+                    ]
+                },
+                "flicklist_list": {
+                    "description": "FlickList List URL(s) or numeric id(s).",
+                    "oneOf": [
+                        { "type": "string" },
+                        { "type": "integer" },
+                        { "type": "array", "items": { "oneOf": [{ "type": "string" }, { "type": "integer" }] } }
+                    ]
+                },
+                "flicklist_list_details": {
+                    "description": "FlickList List URL(s) or numeric id(s). Also fetches the list description.",
+                    "oneOf": [
+                        { "type": "string" },
+                        { "type": "integer" },
+                        { "type": "array", "items": { "oneOf": [{ "type": "string" }, { "type": "integer" }] } }
+                    ]
+                },
+                "flicklist_user_lists": {
+                    "description": "Every movie/show across a FlickList user's public lists.",
+                    "type": "string"
+                },
+                "flicklist_watchlist": {
+                    "description": "FlickList personal watchlist for the configured API key.",
+                    "oneOf": [{ "type": "boolean" }, { "type": "null" }]
+                },
+                "flicklist_favorites": {
+                    "description": "FlickList personal favorites for the configured API key.",
+                    "oneOf": [{ "type": "boolean" }, { "type": "null" }]
+                },
+                "flicklist_watched": {
+                    "description": "FlickList personal watched history for the configured API key.",
+                    "oneOf": [{ "type": "boolean" }, { "type": "null" }]
+                },
+                "flicklist_up_next": {
+                    "description": "FlickList next-unwatched-episode queue for the configured API key. Blank/true for all, or an integer limit. Show libraries only.",
+                    "oneOf": [{ "type": "boolean" }, { "type": "null" }, { "type": "integer", "minimum": 1 }]
+                },
+                "flicklist_tracked": {
+                    "description": "FlickList tracked shows for the configured API key. Show libraries only.",
+                    "oneOf": [{ "type": "boolean" }, { "type": "null" }]
+                },
+                "flicklist_ratings": {
+                    "description": "FlickList personal ratings for the configured API key. Blank/true for all, a number as a minimum rating, or an object with minimum/maximum.",
+                    "oneOf": [
+                        { "type": "boolean" },
+                        { "type": "null" },
+                        { "type": "number", "minimum": 0.5, "maximum": 10 },
+                        { "$ref": "#/definitions/flicklist-ratings-entry" }
+                    ]
+                },
+
+                "wetrakr_list": {
+                    "description": "WeTrakr List URL(s) or numeric id(s).",
+                    "oneOf": [
+                        { "type": "string" },
+                        { "type": "integer" },
+                        { "type": "array", "items": { "oneOf": [{ "type": "string" }, { "type": "integer" }] } }
+                    ]
+                },
+                "wetrakr_list_details": {
+                    "description": "WeTrakr List URL(s) or numeric id(s). Also fetches the list description.",
+                    "oneOf": [
+                        { "type": "string" },
+                        { "type": "integer" },
+                        { "type": "array", "items": { "oneOf": [{ "type": "string" }, { "type": "integer" }] } }
+                    ]
+                },
+                "wetrakr_user_lists": {
+                    "description": "Every movie/show across a WeTrakr user's public lists. Accepts a numeric user id, a username, or a profile URL.",
+                    "oneOf": [{ "type": "string" }, { "type": "integer" }]
+                },
+                "wetrakr_favorites": {
+                    "description": "WeTrakr personal favorites for the configured account.",
+                    "oneOf": [{ "type": "boolean" }, { "type": "null" }]
+                },
+                "wetrakr_tracking": {
+                    "description": "WeTrakr personal tracking list for the configured account. Blank/true for every status, false to disable, or an object of statuses to include.",
+                    "oneOf": [
+                        { "type": "boolean" },
+                        { "type": "null" },
+                        { "$ref": "#/definitions/wetrakr-tracking-entry" }
+                    ]
+                },
+                "wetrakr_ratings": {
+                    "description": "WeTrakr personal ratings for the configured account. Blank/true for all, a number as a minimum rating, or an object with minimum/maximum.",
+                    "oneOf": [
+                        { "type": "boolean" },
+                        { "type": "null" },
+                        { "type": "number", "minimum": 0, "maximum": 10 },
+                        { "$ref": "#/definitions/wetrakr-ratings-entry" }
                     ]
                 },
 
@@ -645,11 +1086,6 @@
                     ]
                 },
 
-                "reciperr_list": {
-                    "description": "Reciperr list URL(s).",
-                    "oneOf": [{ "type": "string" }, { "type": "array", "items": { "type": "string" } }]
-                },
-
                 "stevenlu_popular": { "type": "boolean", "description": "Get StevenLu's Popular Movies list." },
                 "stevenlu2_popular": { "type": "integer", "minimum": 1 },
 
@@ -669,10 +1105,34 @@
                 },
 
                 "text_file": {
-                    "description": "Path(s) to a plain-text file containing one IMDb/TMDb/TVDb ID per line.",
+                    "description": "Path(s) to a plain-text file containing one IMDb/TMDb/TVDb ID per line. On Music libraries, lines can also be mbid:, plex://artist|album|track/..., Plex rating keys, or Artist - Album - Title track lines.",
                     "oneOf": [
-                        { "type": "string" },
-                        { "type": "array", "items": { "type": "string" } }
+                        { "type": "string", "minLength": 1 },
+                        { "type": "array", "minItems": 1, "items": { "type": "string", "minLength": 1 } }
+                    ]
+                },
+                "track_file": {
+                    "description": "Local path(s) to a CSV, M3U, or M3U8 track list for Music collections and music_playlists.",
+                    "oneOf": [
+                        { "type": "string", "minLength": 1 },
+                        { "type": "array", "minItems": 1, "items": { "type": "string", "minLength": 1 } }
+                    ]
+                },
+                "text": {
+                    "description": "Inline IDs using the same one-entry-per-line syntax as text_file.",
+                    "oneOf": [
+                        { "type": "string", "minLength": 1 },
+                        { "type": "integer" },
+                        {
+                            "type": "array",
+                            "minItems": 1,
+                            "items": {
+                                "oneOf": [
+                                    { "type": "string", "minLength": 1 },
+                                    { "type": "integer" }
+                                ]
+                            }
+                        }
                     ]
                 },
 
@@ -763,6 +1223,9 @@
                 "item_label": { "$ref": "#/definitions/tag-value", "description": "Apply label(s) to all items found by builders." },
                 "item_label.remove": { "$ref": "#/definitions/tag-value" },
                 "item_label.sync": { "$ref": "#/definitions/tag-value" },
+                "item.label": { "$ref": "#/definitions/tag-value", "description": "Alias for item_label; supported on Music artists, albums, and tracks." },
+                "item.label.remove": { "$ref": "#/definitions/tag-value" },
+                "item.label.sync": { "$ref": "#/definitions/tag-value" },
                 "item_assets": { "type": "boolean" },
                 "item_refresh": { "type": "boolean" },
                 "item_refresh_delay": { "type": "integer", "minimum": 0 },
@@ -771,7 +1234,7 @@
                 "item_analyze": { "type": "boolean", "description": "Trigger Plex analysis (chapter images, etc.) on matched items." },
                 "item_lock_background": { "type": "boolean", "description": "Lock/unlock background art on matched items." },
                 "item_lock_poster": { "type": "boolean", "description": "Lock/unlock poster art on matched items." },
-                "item_lock_square_art": { "type": "boolean", "description": "Lock/unlock square art on matched items." },
+                "item_lock_square_art": { "type": "boolean", "description": "Lock/unlock square on matched items." },
                 "item_lock_title": { "type": "boolean", "description": "Lock/unlock title field on matched items." },
                 "item_critic_rating": {
                     "description": "Set critic rating on matched items (0.0–10.0, null to clear).",
@@ -800,14 +1263,17 @@
                 "item_sonarr_tag.remove": { "$ref": "#/definitions/tag-value" },
                 "item_sonarr_tag.sync": { "$ref": "#/definitions/tag-value" },
                 "item_album_sorting": { "type": "string", "description": "Set album sort order for matched artist items (music libraries)." },
-                "url_square_art": { "type": "string", "description": "URL of a square-art image to apply to the collection." },
-                "file_square_art": { "type": "string", "description": "Local path to a square-art image." },
+                "url_logo": { "type": "string", "description": "URL of a logo image to apply to the collection." },
+                "file_logo": { "type": "string", "description": "Local path to a logo image." },
+                "url_square_art": { "type": "string", "description": "URL of a square art image to apply to the collection." },
+                "file_square_art": { "type": "string", "description": "Local path to a square art image." },
                 "icheckmovies_description": { "type": "string", "description": "ICheckMovies list URL to pull a collection description from." },
                 "suppress_overlays": {
                     "description": "Overlay name(s) to suppress on items in this collection.",
                     "oneOf": [{ "type": "string" }, { "type": "array", "items": { "type": "string" } }]
                 },
                 "album_sorting": { "type": "string", "description": "Default album sort order for this library (music libraries)." },
+                "asset_directory": { "anyOf": [{ "type": "string" }, { "type": "array", "items": { "type": "string" } }, { "type": "null" }, {"type": "object", "properties": {"movies": {"anyOf": [{"type": "string"}, {"type": "array", "items": {"type": "string"}}, {"type": "null"}]}, "shows": {"anyOf": [{"type": "string"}, {"type": "array", "items": {"type": "string"}}, {"type": "null"}]}, "music": {"anyOf": [{"type": "string"}, {"type": "array", "items": {"type": "string"}}, {"type": "null"}]}, "collections": {"anyOf": [{"type": "string"}, {"type": "array", "items": {"type": "string"}}, {"type": "null"}]}}, "additionalProperties": false}] },
                 "asset_folders": { "type": "boolean", "description": "Use per-item asset sub-folders instead of a flat asset directory." },
                 "create_asset_folders": { "type": "boolean", "description": "Create missing asset sub-folders automatically." },
 
@@ -834,10 +1300,6 @@
                 "tmdb_deathday": { "type": "string", "description": "TMDb person death-date used in template conditionals." },
                 "smart_url": { "type": "string", "description": "Raw Plex smart-collection URL (advanced/legacy use)." },
 
-                "seerr_add_missing": {"type": "boolean"},
-                "seerr_add_existing": {"type": "boolean"},
-                "seerr_instance": {"type": "string", "enum": ["standard", "4k", "both"]},
-                "seerr_overrides": {"$ref": "#/definitions/seerr-overrides"},
                 "radarr_add_missing": { "type": "boolean" },
                 "radarr_add_existing": { "type": "boolean" },
                 "radarr_upgrade_existing": { "type": "boolean" },
@@ -865,6 +1327,11 @@
                 "sonarr_tag": { "$ref": "#/definitions/tag-value" },
                 "sonarr_season_folder": { "type": "boolean" },
                 "sonarr_ignore_cache": { "type": "boolean" },
+                "seerr_add_missing": { "type": "boolean", "description": "Submit missing movies or shows to Seerr." },
+                "seerr_add_existing": { "type": "boolean", "description": "Submit movies or shows already in the Plex library to Seerr." },
+                "seerr_instance": { "type": "string", "enum": ["standard", "4k", "both"], "description": "Seerr request tier(s) to use; both submits a separate request to each tier." },
+                "seerr_overrides": { "$ref": "#/definitions/seerr-overrides", "description": "Optional per-tier Seerr server, quality profile, and root folder overrides." },
+                "lidarr_add_missing": { "type": "boolean", "description": "Add missing albums from album-level Music collections to Lidarr." },
 
                 "filters": {
                     "description": "Filters applied to items found by builders.",
@@ -877,12 +1344,12 @@
         },
 
         "plex-filter-block": {
-            "description": "Plex smart_filter or plex_search block.",
+            "description": "Plex smart_filter or library_search block.",
             "type": "object",
             "additionalProperties": false,
             "properties": {
-                "all": { "type": "object", "additionalProperties": true },
-                "any": { "type": "object", "additionalProperties": true },
+                "all": { "oneOf": [{ "type": "object", "additionalProperties": true }, { "type": "array", "minItems": 1, "items": { "type": "object", "additionalProperties": true } }] },
+                "any": { "oneOf": [{ "type": "object", "additionalProperties": true }, { "type": "array", "minItems": 1, "items": { "type": "object", "additionalProperties": true } }] },
                 "sort_by": {
                     "oneOf": [
                         { "type": "string" },
@@ -1075,7 +1542,40 @@
             "properties": {
                 "list_days": { "type": "integer", "minimum": 1 },
                 "list_minimum": { "type": "integer", "minimum": 0 },
-                "list_size": { "type": "integer", "minimum": 1 }
+                "list_size": { "type": "integer", "minimum": 1 },
+                "list_buffer": { "type": "integer", "minimum": 0 }
+            }
+        },
+        "tracearr-builder-block": {
+            "type": "object", "additionalProperties": false,
+            "properties": {
+                "list_days": { "type": "integer", "minimum": 1 },
+                "list_minimum": { "type": "integer", "minimum": 0 },
+                "list_size": { "type": "integer", "minimum": 1 },
+                "user": { "type": "string", "minLength": 1 },
+                "watched": { "type": "boolean" },
+                "minimum_progress": { "type": "number", "minimum": 0, "maximum": 100 },
+                "maximum_progress": { "type": "number", "minimum": 0, "maximum": 100 },
+                "transcode": { "type": "boolean" },
+                "video_decision": { "type": "string", "enum": ["directplay", "copy", "transcode"] },
+                "audio_decision": { "type": "string", "enum": ["directplay", "copy", "transcode"] },
+                "transcode_reason": { "type": "string", "minLength": 1 },
+                "subtitle_decision": { "type": "string", "minLength": 1 },
+                "platform": { "type": "string", "minLength": 1 },
+                "device": { "type": "string", "minLength": 1 },
+                "resolution": { "type": "string", "minLength": 1 },
+                "source_video_codec": { "type": "string", "minLength": 1 },
+                "source_audio_codec": { "type": "string", "minLength": 1 },
+                "genre": { "type": "string", "minLength": 1 }
+            }
+        },
+        "tracearr-watched-media-builder-block": {
+            "type": "object", "additionalProperties": false,
+            "properties": {
+                "list_days": { "type": "integer", "minimum": 1 },
+                "list_size": { "type": "integer", "minimum": 1 },
+                "user": { "type": "string", "minLength": 1 },
+                "min_state": { "type": "string", "enum": ["watched", "partial"] }
             }
         },
 
@@ -1086,6 +1586,30 @@
                 "url": { "type": "string", "format": "uri" },
                 "limit": { "type": "integer", "minimum": 1 },
                 "sort_by": { "type": "string" }
+            }
+        },
+        "mdblist-userlist-entry": {
+            "oneOf": [
+                { "type": "string", "enum": ["watchlist", "watched", "collection", "rated", "dropped"] },
+                {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": ["userlist"],
+                    "properties": {
+                        "userlist": { "type": "string", "enum": ["watchlist", "watched", "collection", "rated", "dropped"] },
+                        "sort_by": { "type": "string", "enum": ["added", "released", "title", "rating"], "default": "added", "description": "rating only works with userlist: rated." }
+                    }
+                }
+            ]
+        },
+        "mdblist-streaming-entry": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+                "country": { "type": "string", "default": "US", "description": "Country code, locale, or name. Defaults to US." },
+                "period": { "oneOf": [{ "type": "integer", "enum": [1, 7, 30] }, { "type": "string", "enum": ["1", "7", "30", "daily", "weekly", "monthly"] }], "default": "daily" },
+                "provider": { "type": "string", "description": "JustWatch provider code or name. Omit or use all providers for all providers." },
+                "genre": { "type": "string", "description": "JustWatch genre code or name. Omit or use all genres for all genres." }
             }
         },
 
@@ -1101,6 +1625,80 @@
             }
         },
 
+        "letterboxd-crew-entry": {
+            "type": "object", "additionalProperties": false,
+            "required": ["role", "person"],
+            "properties": {
+                "role": { "type": "string", "enum": ["actor", "director", "writer", "casting", "editor", "cinematography", "composer"] },
+                "person": { "type": "string" },
+                "limit": { "type": "integer", "minimum": 1 },
+                "year": { "oneOf": [{ "type": "integer" }, { "type": "string" }] },
+                "sort_by": { "$ref": "#/definitions/letterboxd-sort" }
+            }
+        },
+        "letterboxd-studio-builder": {
+            "oneOf": [{ "type": "string" }, { "$ref": "#/definitions/letterboxd-studio-entry" }, { "type": "array", "items": { "oneOf": [{ "type": "string" }, { "$ref": "#/definitions/letterboxd-studio-entry" }] } }]
+        },
+        "letterboxd-country-builder": {
+            "oneOf": [{ "type": "string" }, { "$ref": "#/definitions/letterboxd-country-entry" }, { "type": "array", "items": { "oneOf": [{ "type": "string" }, { "$ref": "#/definitions/letterboxd-country-entry" }] } }]
+        },
+        "letterboxd-language-builder": {
+            "oneOf": [{ "type": "string" }, { "$ref": "#/definitions/letterboxd-language-entry" }, { "type": "array", "items": { "oneOf": [{ "type": "string" }, { "$ref": "#/definitions/letterboxd-language-entry" }] } }]
+        },
+        "letterboxd-genre-builder": {
+            "oneOf": [{ "type": "string" }, { "$ref": "#/definitions/letterboxd-genre-entry" }, { "type": "array", "items": { "oneOf": [{ "type": "string" }, { "$ref": "#/definitions/letterboxd-genre-entry" }] } }]
+        },
+        "letterboxd-theme-builder": {
+            "oneOf": [{ "type": "string" }, { "$ref": "#/definitions/letterboxd-theme-entry" }, { "type": "array", "items": { "oneOf": [{ "type": "string" }, { "$ref": "#/definitions/letterboxd-theme-entry" }] } }]
+        },
+        "letterboxd-collection-builder": {
+            "oneOf": [{ "type": "string" }, { "$ref": "#/definitions/letterboxd-collection-entry" }, { "type": "array", "items": { "oneOf": [{ "type": "string" }, { "$ref": "#/definitions/letterboxd-collection-entry" }] } }]
+        },
+        "letterboxd-similar-builder": {
+            "oneOf": [
+                { "type": "string" },
+                { "$ref": "#/definitions/letterboxd-similar-entry" },
+                { "type": "array", "items": { "oneOf": [{ "type": "string" }, { "$ref": "#/definitions/letterboxd-similar-entry" }] } }
+            ]
+        },
+        "letterboxd-studio-entry": {
+            "type": "object", "additionalProperties": false, "required": ["studio"],
+            "properties": { "studio": { "type": "string" }, "limit": { "type": "integer", "minimum": 1 }, "year": { "oneOf": [{ "type": "integer" }, { "type": "string" }] }, "sort_by": { "$ref": "#/definitions/letterboxd-sort" } }
+        },
+        "letterboxd-country-entry": {
+            "type": "object", "additionalProperties": false, "required": ["country"],
+            "properties": { "country": { "type": "string" }, "limit": { "type": "integer", "minimum": 1 }, "year": { "oneOf": [{ "type": "integer" }, { "type": "string" }] }, "sort_by": { "$ref": "#/definitions/letterboxd-sort" } }
+        },
+        "letterboxd-language-entry": {
+            "type": "object", "additionalProperties": false, "required": ["language"],
+            "properties": { "language": { "type": "string" }, "limit": { "type": "integer", "minimum": 1 }, "year": { "oneOf": [{ "type": "integer" }, { "type": "string" }] }, "sort_by": { "$ref": "#/definitions/letterboxd-sort" } }
+        },
+        "letterboxd-genre-entry": {
+            "type": "object", "additionalProperties": false, "required": ["genre"],
+            "properties": { "genre": { "type": "string" }, "limit": { "type": "integer", "minimum": 1 }, "year": { "oneOf": [{ "type": "integer" }, { "type": "string" }] }, "sort_by": { "$ref": "#/definitions/letterboxd-sort" } }
+        },
+        "letterboxd-theme-entry": {
+            "type": "object", "additionalProperties": false, "required": ["theme"],
+            "properties": { "theme": { "type": "string" }, "limit": { "type": "integer", "minimum": 1 }, "year": { "oneOf": [{ "type": "integer" }, { "type": "string" }] }, "sort_by": { "$ref": "#/definitions/letterboxd-sort" } }
+        },
+        "letterboxd-collection-entry": {
+            "type": "object", "additionalProperties": false, "required": ["collection"],
+            "properties": { "collection": { "type": "string" }, "limit": { "type": "integer", "minimum": 1 }, "year": { "oneOf": [{ "type": "integer" }, { "type": "string" }] }, "sort_by": { "$ref": "#/definitions/letterboxd-sort" } }
+        },
+        "letterboxd-similar-entry": {
+            "type": "object", "additionalProperties": false,
+            "required": ["film"],
+            "properties": {
+                "film": { "type": "string" },
+                "limit": { "type": "integer", "minimum": 1 },
+                "year": { "oneOf": [{ "type": "integer" }, { "type": "string" }] }
+            }
+        },
+        "letterboxd-sort": {
+            "type": "string",
+            "enum": ["best_match", "release_date_newest", "release_date_earliest", "name", "popularity", "when_added_newest", "when_added_earliest", "when_rated_newest", "when_rated_earliest", "average_rating_highest", "average_rating_lowest", "user_rating_highest", "user_rating_lowest", "length_shortest", "length_longest"]
+        },
+
         "letterboxd-user-page-entry": {
             "type": "object", "additionalProperties": false,
             "properties": {
@@ -1112,6 +1710,85 @@
                 "sort_by": { "type": "string" },
                 "incremental": { "type": "boolean" },
                 "note": { "type": "string" }
+            }
+        },
+
+        "floppy-list-builder": {
+            "oneOf": [
+                { "type": "string" },
+                {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": ["url"],
+                    "properties": {
+                        "url": { "type": "string", "format": "uri" },
+                        "sync_tags": { "type": "boolean", "default": false }
+                    }
+                },
+                {
+                    "type": "array",
+                    "items": {
+                        "oneOf": [
+                            { "type": "string" },
+                            {
+                                "type": "object",
+                                "additionalProperties": false,
+                                "required": ["url"],
+                                "properties": {
+                                    "url": { "type": "string", "format": "uri" },
+                                    "sync_tags": { "type": "boolean", "default": false }
+                                }
+                            }
+                        ]
+                    }
+                }
+            ]
+        },
+
+        "floppy-tracked": {
+            "description": "Floppy tracked status and media type filters.",
+            "oneOf": [
+                { "type": "string", "enum": ["no_status", "completed", "in_progress", "planning", "paused", "dropped", "all"] },
+                { "type": "array", "items": { "type": "string", "enum": ["no_status", "completed", "in_progress", "planning", "paused", "dropped", "all"] }, "minItems": 1 },
+                {
+                    "type": "object", "additionalProperties": false, "required": ["status"],
+                    "properties": {
+                        "status": {
+                            "oneOf": [
+                                { "type": "string", "enum": ["no_status", "completed", "in_progress", "planning", "paused", "dropped", "all"] },
+                                { "type": "array", "items": { "type": "string", "enum": ["no_status", "completed", "in_progress", "planning", "paused", "dropped", "all"] }, "minItems": 1 }
+                            ]
+                        },
+                        "type": {
+                            "oneOf": [
+                                { "type": "string", "enum": ["movie", "show", "season", "anime"] },
+                                { "type": "array", "items": { "type": "string", "enum": ["movie", "show", "season", "anime"] }, "minItems": 1 }
+                            ]
+                        }
+                    }
+                }
+            ]
+        },
+
+        "yamtrack-tracked": {
+            "description": "YamTrack tracked status filters. movies and tv_shows are optional blocks.",
+            "type": "object", "additionalProperties": false,
+            "properties": {
+                "movies": { "$ref": "#/definitions/yamtrack-tracked-statuses", "description": "Movie statuses to include." },
+                "tv_shows": { "$ref": "#/definitions/yamtrack-tracked-statuses", "description": "TV show statuses to include." },
+                "anime": { "$ref": "#/definitions/yamtrack-tracked-statuses", "description": "Anime statuses to include. MyAnimeList IDs are resolved through Kometa's anime mappings." }
+            }
+        },
+
+        "yamtrack-tracked-statuses": {
+            "description": "Boolean YamTrack statuses to include.",
+            "type": "object", "additionalProperties": false,
+            "properties": {
+                "dropped": { "type": "boolean", "default": true },
+                "planning": { "type": "boolean", "default": true },
+                "in_progress": { "type": "boolean", "default": true },
+                "paused": { "type": "boolean", "default": true },
+                "completed": { "type": "boolean", "default": true }
             }
         },
 
@@ -1229,6 +1906,7 @@
                     "type": "string",
                     "enum": ["weekend", "monthly", "quarterly", "yearly"]
                 },
+                "chart": { "type": "string" },
                 "year": { "oneOf": [{ "type": "integer" }, { "type": "string" }] },
                 "range_data": { "oneOf": [{ "type": "integer" }, { "type": "string" }] },
                 "limit": { "type": "integer", "minimum": 1 }
@@ -1291,6 +1969,49 @@
             "type": "object", "additionalProperties": false,
             "properties": {
                 "limit": { "type": "integer", "minimum": 1, "maximum": 500 }
+            }
+        },
+
+        "listrr-list-entry": {
+            "description": "listrr_list object form. url and list_id are aliases for a 24-character list id or a listrr.pro list URL.",
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+                "url": { "type": "string" },
+                "list_id": { "type": "string" },
+                "sort_by": { "type": "string", "enum": ["name.asc", "name.desc", "release.asc", "release.desc"] },
+                "limit": { "type": "integer", "minimum": 0 }
+            },
+            "anyOf": [{ "required": ["url"] }, { "required": ["list_id"] }]
+        },
+
+        "flicklist-ratings-entry": {
+            "description": "flicklist_ratings object form — optional minimum/maximum rating.",
+            "type": "object", "additionalProperties": false,
+            "properties": {
+                "minimum": { "type": "number", "minimum": 0.5, "maximum": 10 },
+                "maximum": { "type": "number", "minimum": 0.5, "maximum": 10 }
+            }
+        },
+
+        "wetrakr-ratings-entry": {
+            "description": "wetrakr_ratings object form — optional minimum/maximum rating (WeTrakr's scale is 0-10, one decimal).",
+            "type": "object", "additionalProperties": false,
+            "properties": {
+                "minimum": { "type": "number", "minimum": 0, "maximum": 10 },
+                "maximum": { "type": "number", "minimum": 0, "maximum": 10 }
+            }
+        },
+        "wetrakr-tracking-entry": {
+            "description": "wetrakr_tracking object form — which tracking statuses to include.",
+            "type": "object", "additionalProperties": false,
+            "properties": {
+                "planning": { "type": "boolean" },
+                "watching": { "type": "boolean" },
+                "waiting": { "type": "boolean" },
+                "watched": { "type": "boolean" },
+                "paused": { "type": "boolean" },
+                "dropped": { "type": "boolean" }
             }
         },
 
