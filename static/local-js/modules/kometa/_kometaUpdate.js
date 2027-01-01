@@ -72,7 +72,10 @@ import {
   syncKometaRollupBadge,
   syncUpdateButtonLabel
 } from './_updateRollup.js'
-import { hideRunCommandSectionUntilValidated } from './_runCommandSection.js'
+import {
+  hideRunCommandSectionUntilValidated,
+  showRunCommandSectionAfterValidated
+} from './_runCommandSection.js'
 import { syncFinalAccordionRollups } from './_headerBadges.js'
 import {
   stopKometaUpdatePolling,
@@ -242,10 +245,34 @@ function stopScheduledKometaForUpdate () {
   })
 }
 
+const KOMETA_UPGRADE_GUIDE_URL = 'https://kometa.wiki/en/latest/kometa/install/upgrading/'
+
+function confirmMajorKometaUpgrade (localVersion, remoteVersion) {
+  const options = {
+    title: `Upgrade Kometa ${localVersion} to ${remoteVersion}?`,
+    message: [
+      'This is a major upgrade and can change what your next run does:',
+      '- Python 3.12 or newer is required.',
+      '- lidarr.add_missing now adds missing albums.',
+      '- A comma-separated *_remove_by_tag value now works, and removes matches from the whole Radarr, Sonarr or Lidarr.',
+      '- Invalid .not schedules no longer run.',
+      '- A db_cache above 1024 MB is now treated as 1024.',
+      `Read the upgrade guide first: ${KOMETA_UPGRADE_GUIDE_URL}`
+    ].join('\n'),
+    confirmText: 'Upgrade',
+    cancelText: 'Cancel',
+    confirmClass: 'btn-warning',
+    iconClass: 'bi bi-exclamation-triangle text-warning'
+  }
+  if (typeof window.QS_confirmAction === 'function') return window.QS_confirmAction(options)
+  const fallbackMessage = [options.title, '', options.message].join('\n')
+  return Promise.resolve(typeof window.confirm === 'function' ? window.confirm(fallbackMessage) : false)
+}
+
 /**
  * Main entry. See module docstring for the five execution paths.
  */
-export function callUpdateKometa () {
+export function callUpdateKometa ({ acceptMajorUpgrade = false } = {}) {
   const installMode = getConfiguredKometaInstallMode()
 
   // ---- Path 1: external mode ------------------------------------
@@ -298,6 +325,7 @@ export function callUpdateKometa () {
 
   // Flip state flags first so any concurrent status pass knows we
   // own the badge / phase lifecycle from this point on.
+  const wasValidated = kometaState.kometaValidated
   kometaState.kometaUpdating = true
   kometaState.kometaValidated = false
   kometaState.kometaUpdateCheckSkipped = false
@@ -379,7 +407,8 @@ export function callUpdateKometa () {
       path: configuredRootPosix,
       install_mode: configuredInstallMode,
       force: forceUpdate,
-      background: true
+      background: true,
+      accept_major_upgrade: acceptMajorUpgrade
     })
   })
     .then(async res => {
@@ -397,6 +426,20 @@ export function callUpdateKometa () {
     })
     .then(data => {
       if (!data) return
+
+      // ---- Major upgrade: nothing has started yet, ask first ----
+      if (data.needs_confirmation) {
+        kometaState.kometaValidated = wasValidated
+        cleanupUI()
+        setKometaUpdatePhaseBadge('idle')
+        if (wasValidated) showRunCommandSectionAfterValidated()
+        else hideRunCommandSectionUntilValidated()
+        syncKometaRollupBadge()
+        return confirmMajorKometaUpgrade(data.local_version, data.remote_version).then(confirmed => {
+          if (confirmed) callUpdateKometa({ acceptMajorUpgrade: true })
+          else showToast('info', 'Kometa upgrade cancelled. Nothing was changed.')
+        })
+      }
 
       // ---- Background job path (has job_id) ----
       if (data.success && data.job_id) {

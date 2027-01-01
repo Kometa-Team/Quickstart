@@ -24,6 +24,7 @@ import requests
 
 from modules.helpers._constants import CONFIG_DIR
 from modules.kometa_integrity import MANIFEST_NAME, check_integrity, format_integrity, manifest_from_zip, write_manifest
+from modules.python_floor import find_python, missing_python_message
 
 GITHUB_API_BRANCH = "https://api.github.com/repos/kometa-team/Kometa/branches/{branch}"
 GITHUB_ZIP_URL = "https://codeload.github.com/kometa-team/Kometa/zip/refs/heads/{branch}"
@@ -235,7 +236,7 @@ def _extract_zip_bytes(zip_bytes: bytes, dest_dir: Path, logs: list[str], label:
         return False
 
 
-def _ensure_venv(kometa_dir: Path, logs: list[str], venv_name: str = "kometa-venv") -> tuple[Path, Path] | None:
+def _ensure_venv(kometa_dir: Path, logs: list[str], venv_name: str = "kometa-venv", python_cmd: list[str] | None = None) -> tuple[Path, Path] | None:
     """
     Create (if missing) and validate a venv at <kometa_dir>/kometa-venv.
     Returns (python_bin, pip_bin) or None on failure.
@@ -256,7 +257,9 @@ def _ensure_venv(kometa_dir: Path, logs: list[str], venv_name: str = "kometa-ven
 
     # Build command to create venv
     cmd: list[str] | None = None
-    if getattr(sys, "frozen", False):
+    if python_cmd:
+        cmd = [*python_cmd, "-m", "venv", str(venv_dir)]
+    elif getattr(sys, "frozen", False):
         # Prefer a *real* system Python when running frozen
         if is_windows and shutil.which("py"):
             cmd = ["py", "-3", "-m", "venv", str(venv_dir)]
@@ -418,6 +421,12 @@ def _perform_managed_kometa_update(kometa_dir, branch, force, logs):
         if force:
             logs.append("Force update requested; proceeding without SHA match check.")
 
+        # Check before anything is downloaded or removed: the update replaces the current install.
+        python_cmd, rejected = find_python()
+        if not python_cmd:
+            logs.append(f"❌ {missing_python_message(rejected)} Your current Kometa install was not changed.")
+            return {"success": False, "log": logs}
+
         zip_bytes = _download_zip(branch, logs, commit=upstream_sha)
         if not zip_bytes:
             return {"success": False, "log": logs}
@@ -439,7 +448,7 @@ def _perform_managed_kometa_update(kometa_dir, branch, force, logs):
             if not restored:
                 return {"success": False, "log": logs}
 
-        res = _ensure_venv(kometa_dir, logs, venv_name="kometa-venv")
+        res = _ensure_venv(kometa_dir, logs, venv_name="kometa-venv", python_cmd=python_cmd)
         if not res:
             return {"success": False, "log": logs}
         python_bin, _pip_bin_unused = res

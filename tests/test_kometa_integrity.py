@@ -444,3 +444,14 @@ def test_launch_refreshes_diagnostics_without_blocking(managed_root, monkeypatch
     assert config.count(integrity.COMMENT_START) == 1
     assert "plex: {}" in config
     assert "Kometa Integrity: CLEAN" not in config
+
+
+def test_update_without_new_enough_python_leaves_install_untouched(update_environment, monkeypatch):
+    root = update_environment
+    before = {path: path.read_bytes() for path in root.rglob("*") if path.is_file()}
+    monkeypatch.setattr(updater, "find_python", lambda: (None, ["python3 is 3.11.9"]))
+    monkeypatch.setattr(updater, "_download_zip", lambda *_args, **_kwargs: pytest.fail("downloaded before the Python check"))
+    result = updater.perform_kometa_update_zip_only_at_root(root)
+    assert result["success"] is False
+    assert "python3 is 3.11.9" in "\n".join(result["log"])
+    assert {path: path.read_bytes() for path in root.rglob("*") if path.is_file()} == before

@@ -12,6 +12,14 @@
     },
     "definitions": {
 
+        "schedule": {
+            "description": "A single schedule expression or a non-empty list of expressions evaluated with OR logic.",
+            "oneOf": [
+                { "type": "string" },
+                { "type": "array", "items": { "type": "string" }, "minItems": 1 }
+            ]
+        },
+
         "overlays-map": {
             "title": "overlays",
             "type": "object",
@@ -39,7 +47,7 @@
                 },
 
                 "builder_level": { "type": "string", "enum": ["season", "episode", "show"] },
-                "schedule": { "type": "string" },
+                "schedule": { "$ref": "#/definitions/schedule" },
                 "run_definition": {
                     "oneOf": [
                         { "type": "string", "enum": ["movie", "show", "artist", "true", "false"] },
@@ -63,15 +71,28 @@
                 },
                 "limit": { "type": "integer", "minimum": 1 },
 
-                "library_all": { "type": "boolean" },
-                "plex_all": { "type": "boolean" },
+                "library_pilots": { "type": "boolean", "description": "Get the first episode of every show. Requires builder_level: episode and a show library." },
+                "plex_pilots": { "type": "boolean", "deprecated": true, "description": "Deprecated: use library_pilots." },
+                "server_watchlist": {
+                    "type": "string",
+                    "enum": ["title.asc", "title.desc", "release.asc", "release.desc", "critic_rating.asc", "critic_rating.desc", "added.asc", "added.desc"],
+                    "description": "Get the native server watchlist. Plex supports all sorts; Silo supports title, release and critic_rating. Jellyfin and Emby are unsupported."
+                },
+                "library_all": { "type": "boolean", "description": "Get every item in the library." },
+                "plex_all": { "type": "boolean", "deprecated": true, "description": "Deprecated: use library_all." },
+                "jellyfin_all": { "type": "boolean", "deprecated": true, "description": "Deprecated: use library_all." },
+                "emby_all": { "type": "boolean", "deprecated": true, "description": "Deprecated: use library_all." },
+                "silo_all": { "type": "boolean", "deprecated": true, "description": "Deprecated: use library_all." },
                 "library_search": {
+                    "description": "Select items in the library with all/any conditions, sort_by and limit.",
                     "oneOf": [
                         { "$ref": "#/definitions/plex-filter-block" },
                         { "type": "array", "items": { "$ref": "#/definitions/plex-filter-block" } }
                     ]
                 },
                 "plex_search": {
+                    "deprecated": true,
+                    "description": "Deprecated: use library_search.",
                     "oneOf": [
                         { "$ref": "#/definitions/plex-filter-block" },
                         { "type": "array", "items": { "$ref": "#/definitions/plex-filter-block" } }
@@ -114,15 +135,27 @@
                 "trakt_recommendations": { "type": "integer", "minimum": 1 },
 
                 "tautulli_popular": { "$ref": "#/definitions/tautulli-builder-block" },
+                "tautulli_top": { "$ref": "#/definitions/tautulli-builder-block" },
                 "tautulli_watched": { "$ref": "#/definitions/tautulli-builder-block" },
 
                 "radarr_all": { "type": "boolean" },
+                "seerr_requests": { "type": "boolean" },
                 "radarr_taglist": { "oneOf": [{ "type": "string" }, { "type": "null" }, { "type": "array", "items": { "type": "string" } }] },
                 "sonarr_all": { "type": "boolean" },
                 "sonarr_taglist": { "oneOf": [{ "type": "string" }, { "type": "null" }, { "type": "array", "items": { "type": "string" } }] },
 
                 "mdblist_list": { "oneOf": [{ "type": "string" }, { "type": "object", "additionalProperties": true }, { "type": "array", "items": { "oneOf": [{ "type": "string" }, { "type": "object", "additionalProperties": true }] } }] },
+                "listrr_list": { "oneOf": [{ "type": "string" }, { "$ref": "#/definitions/listrr-list-entry" }, { "type": "array", "items": { "oneOf": [{ "type": "string" }, { "$ref": "#/definitions/listrr-list-entry" }] } }] },
+                "listrr_list_details": { "oneOf": [{ "type": "string" }, { "$ref": "#/definitions/listrr-list-entry" }, { "type": "array", "items": { "oneOf": [{ "type": "string" }, { "$ref": "#/definitions/listrr-list-entry" }] } }] },
                 "letterboxd_list": { "oneOf": [{ "type": "string" }, { "type": "object", "additionalProperties": true }, { "type": "array", "items": { "oneOf": [{ "type": "string" }, { "type": "object", "additionalProperties": true }] } }] },
+                "letterboxd_crew": { "oneOf": [{ "type": "object", "additionalProperties": true }, { "type": "array", "items": { "type": "object", "additionalProperties": true } }] },
+                "letterboxd_studio": { "oneOf": [{ "type": "string" }, { "type": "object", "additionalProperties": true }, { "type": "array" }] },
+                "letterboxd_country": { "oneOf": [{ "type": "string" }, { "type": "object", "additionalProperties": true }, { "type": "array" }] },
+                "letterboxd_language": { "oneOf": [{ "type": "string" }, { "type": "object", "additionalProperties": true }, { "type": "array" }] },
+                "letterboxd_genre": { "oneOf": [{ "type": "string" }, { "type": "object", "additionalProperties": true }, { "type": "array" }] },
+                "letterboxd_theme": { "oneOf": [{ "type": "string" }, { "type": "object", "additionalProperties": true }, { "type": "array" }] },
+                "letterboxd_similar": { "oneOf": [{ "type": "string" }, { "type": "object", "additionalProperties": true }, { "type": "array" }] },
+                "letterboxd_collection": { "oneOf": [{ "type": "string" }, { "type": "object", "additionalProperties": true }, { "type": "array" }] },
 
                 "anilist_top_rated": { "type": "integer", "minimum": 1 },
                 "anilist_popular": { "type": "integer", "minimum": 1 },
@@ -146,6 +179,7 @@
                 "mal_season": { "type": "object", "additionalProperties": true },
                 "mal_search": { "type": "object", "additionalProperties": true },
 
+                "value_filter": { "type": "object", "additionalProperties": true },
                 "filters": { "type": "object", "additionalProperties": true }
             }
         },
@@ -160,6 +194,7 @@
                 "git": { "type": "string" },
                 "repo": { "type": "string" },
                 "file": { "type": "string" },
+                "default": { "type": "string", "description": "Fallback image path used when no explicit file/url/git/repo is set." },
                 "group": { "type": "string", "description": "Only one overlay per group will be applied per item." },
                 "weight": { "type": "integer", "description": "Priority within the group (higher wins)." },
                 "queue": { "type": "string", "description": "Queue name for stacking overlays." },
@@ -209,7 +244,6 @@
                 "list_size": { "type": "integer", "minimum": 1 }
             }
         },
-
         "template-call": {
             "type": "object", "additionalProperties": true,
             "properties": { "name": { "type": "string" } },
@@ -335,6 +369,18 @@
                 },
                 { "$ref": "#/definitions/external-template-path" }
             ]
+        },
+
+        "listrr-list-entry": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+                "url": { "type": "string" },
+                "list_id": { "type": "string" },
+                "sort_by": { "type": "string", "enum": ["name.asc", "name.desc", "release.asc", "release.desc"] },
+                "limit": { "type": "integer", "minimum": 0 }
+            },
+            "anyOf": [{ "required": ["url"] }, { "required": ["list_id"] }]
         }
     }
 }
