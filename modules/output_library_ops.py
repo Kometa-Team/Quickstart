@@ -78,6 +78,8 @@ _DELETE_COLLECTIONS_ENABLED_WORD = "enabled"
 def _parse_delete_collections_less(raw_less):
     if raw_less in _EMPTY_OVERRIDE_VALUES:
         return None
+    if str(raw_less).strip().lower() == "all":
+        return "all"
     try:
         return int(raw_less)
     except Exception:
