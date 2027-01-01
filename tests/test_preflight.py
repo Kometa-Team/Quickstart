@@ -29,7 +29,7 @@ _REPO_ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 if _REPO_ROOT not in sys.path:
     sys.path.insert(0, _REPO_ROOT)
 
-from modules import _preflight  # noqa: E402
+from modules import _preflight, python_floor  # noqa: E402
 from modules._preflight import (  # noqa: E402
     CHECKS,
     PreflightCheck,
@@ -392,3 +392,24 @@ class TestDefaultChecks:
             assert c.debian_pkg
             assert c.fedora_pkg
             assert c.macos_hint
+
+
+# ---------------------------------------------------------------------
+# Python version floor
+# ---------------------------------------------------------------------
+
+
+def test_enforce_preflight_refuses_python_below_floor(monkeypatch, capsys):
+    monkeypatch.setattr(_preflight.sys, "version_info", (3, 11, 9))
+    with pytest.raises(SystemExit):
+        enforce_preflight()
+    assert "Python 3.12 or newer" in capsys.readouterr().err
+
+
+def test_frozen_build_skips_interpreters_below_floor(monkeypatch):
+    versions = {"python3.12": None, "python3": (3, 11, 9), "python": (3, 12, 1)}
+    monkeypatch.setattr(python_floor.sys, "frozen", True, raising=False)
+    monkeypatch.setattr(python_floor.sys, "platform", "linux")
+    monkeypatch.setattr(python_floor.shutil, "which", lambda name: name if name in versions else None)
+    monkeypatch.setattr(python_floor, "python_version", lambda command: versions[command[0]])
+    assert python_floor.find_python() == (["python"], ["python3 is 3.11.9"])

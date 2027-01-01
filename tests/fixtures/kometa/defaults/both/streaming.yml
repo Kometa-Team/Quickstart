@@ -39,7 +39,13 @@ templates:
       final_tmdb_key:
         default: <<tmdb_key>>
         conditions:
-          - region: [CA, AU, NL, ES]
+          - region: [US, us]
+            key: discovery
+            value: 520
+          - region: [US, us]
+            key: paramount
+            value: "2303|2616"
+          - region.notdefault: [AT, DE, GB, JP, US]
             tmdb_key: [9]
             value: 119
 
@@ -54,7 +60,7 @@ templates:
       allowed_streaming:
         conditions:
           - originals_only: true
-            tmdb_key: [103, 1759, 41, 2300, 230, 283, 510, 39, 37, 188]
+            tmdb_key: [103, 1759, 41, 2300, 230, 283, 510, 39, 37, 188, 149, 339, 2241, 528, 1854, 63, 73, 62, 2162]
             value: False
           - region.not: GB
             tmdb_key: [103, 41, 2300, 39]
@@ -77,6 +83,7 @@ templates:
     default:
       region: "US"
       limit: "500"
+      limit_<<key>>: <<limit>>
       sync_mode: sync
       sync_mode_<<key>>: <<sync_mode>>
       discover_with_<<key>>: <<discover_with>>
@@ -93,7 +100,7 @@ templates:
     sync_mode: <<sync_mode_<<key>>>>
     mdblist_list: https://mdblist.com/lists/k0meta/<<key>>-<<originals>>
     delete_collections_named: <<delete_collections_named_<<key>>>>
-    limit: <<limit>>
+    limit: <<limit_<<key>>>>
     tmdb_discover:
       limit: <<discover_limit>>
       with_watch_providers: <<discover_with_<<key>>>>
@@ -142,6 +149,8 @@ dynamic_collections:
     template_variables:
       image:
         default: streaming/<<style>>/<<key_name_encoded>>
+      url_logo:
+        default: https://raw.githubusercontent.com/Kometa-Team/Default-Images/master/streaming/logos/<<key_name_encoded>>.png
       tmdb_key:
         channel4: 103
         appletv: 350

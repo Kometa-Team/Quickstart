@@ -33,7 +33,7 @@ def test_json_schema_sync_manifest_includes_live_develop_builders_and_schema_fil
         "builders/tautulli.yml",
         "builders/tracearr.yml",
         "builders/tmdb.yml",
-        "builders/trakt.yml",
+        "builders/lidarr.yml",
         "builders/tvdb.yml",
         "config.yml.template",
     }

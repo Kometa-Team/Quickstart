@@ -7645,3 +7645,7 @@ html[data-qs-viewport="mobile"] .logscan-confirm-modal-dialog {
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
+
+#qs-confirm-message {
+    white-space: pre-line;
+}

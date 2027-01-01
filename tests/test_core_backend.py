@@ -8393,3 +8393,18 @@ def test_import_config_preview_refuses_media_server_settings(client, yaml_text, 
 
     assert resp.status_code == 400
     assert key in resp.get_json()["message"]
+
+
+def test_update_kometa_major_upgrade_needs_confirmation(client, tmp_path, monkeypatch, qs_module):
+    root = tmp_path / "kometa"
+    root.mkdir()
+    (root / "kometa.py").write_text("print('kometa')\n", encoding="utf-8")
+    (root / "VERSION").write_text("2.5.5\n", encoding="utf-8")
+    monkeypatch.setattr("modules.kometa_install.resolve_kometa_request_target", lambda *_args, **_kwargs: {"path_obj": root, "install_mode": "managed"})
+    monkeypatch.setattr(qs_module.helpers, "get_kometa_remote_version", lambda *_args: "3.0.0")
+    monkeypatch.setattr(qs_module.helpers, "perform_kometa_update_zip_only_at_root", lambda *_args, **_kwargs: pytest.fail("updated without confirmation"))
+
+    data = client.post("/update-kometa", json={"branch": "master", "background": True}).get_json()
+
+    assert data["needs_confirmation"] is True
+    assert (data["local_version"], data["remote_version"]) == ("2.5.5", "3.0.0")
