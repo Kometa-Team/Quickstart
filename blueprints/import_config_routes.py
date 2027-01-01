@@ -192,6 +192,11 @@ def import_config_preview():
             except OSError:
                 pass
         return jsonify(success=False, message="Unable to parse config file."), 400
+    server_keys = importer.media_server_keys(parsed)
+    if server_keys:
+        if extracted_dir:
+            shutil.rmtree(extracted_dir, ignore_errors=True)
+        return jsonify(success=False, message=importer.media_server_refusal(server_keys)), 400
     if extracted_dir:
         parsed = bundle_artifacts.rewrite_bundle_library_paths(parsed, extracted_dir)
         parsed = bundle_artifacts.rewrite_bundle_overlay_image_paths(parsed, extracted_dir)

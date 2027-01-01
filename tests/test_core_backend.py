@@ -8372,6 +8372,29 @@ def test_save_existing_nightly_install_returns_start_page_warning_state(client, 
     assert "switch it to develop or master" in payload["message"].lower()
 
 
+@pytest.mark.parametrize(
+    "yaml_text,key",
+    [
+        ("media_servers:\n  main:\n    type: jellyfin\n", "media_servers"),
+        ("libraries:\n  Films:\n    server: main\n", "libraries.Films.server"),
+        ("libraries:\n  Films:\n    servers:\n      main: {}\n", "libraries.Films.servers"),
+        ("libraries:\n  Films:\n    library_name: Movies\n", "libraries.Films.library_name"),
+        ("libraries:\n  Films:\n    plex:\n      url: http://other\n", "libraries.Films.plex"),
+    ],
+)
+def test_import_config_preview_refuses_media_server_settings(client, yaml_text, key):
+    import io
+
+    resp = client.post(
+        "/import-config/preview",
+        data={"config_name": "pytest_import_servers", "file": (io.BytesIO(yaml_text.encode()), "config.yml")},
+        content_type="multipart/form-data",
+    )
+
+    assert resp.status_code == 400
+    assert key in resp.get_json()["message"]
+
+
 def test_update_kometa_major_upgrade_needs_confirmation(client, tmp_path, monkeypatch, qs_module):
     root = tmp_path / "kometa"
     root.mkdir()

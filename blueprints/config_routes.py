@@ -196,6 +196,10 @@ def restore_orphaned_config_artifact():
     if not config_data:
         return jsonify(success=False, message="Selected config version could not be parsed as YAML."), 400
 
+    server_keys = importer.media_server_keys(config_data)
+    if server_keys:
+        return jsonify(success=False, message=importer.media_server_refusal(server_keys)), 400
+
     payload, report = importer.prepare_import_payload(config_data, set(), set())
     if not payload:
         return jsonify(success=False, message="Selected config version has no importable Quickstart sections."), 400
