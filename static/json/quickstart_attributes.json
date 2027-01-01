@@ -630,21 +630,6 @@
           "Use <b>Common Sense Media</b> rating from MDB (number)."
         ],
         [
-          "omdb",
-          "Use OMDb for Content Rating",
-          "Fetch rating from <b>OMDb</b> API (IMDb-backed)."
-        ],
-        [
-          "mal",
-          "Use MyAnimeList",
-          "Fetch rating from <b>MyAnimeList</b>."
-        ],
-        [
-          "tmdb",
-          "Use TMDb",
-          "Fetch the certification for your TMDb region from <b>TMDb</b>."
-        ],
-        [
           "mdb_age_rating",
           "Use MDBList Age Rating",
           "Fetch the age rating from <b>MDBList</b>."
@@ -653,6 +638,16 @@
           "mdb_age_rating0",
           "Use MDBList Age Rating (Zero Padded)",
           "Fetch the zero-padded age rating from <b>MDBList</b>."
+        ],
+        [
+          "omdb",
+          "Use OMDb for Content Rating",
+          "Fetch rating from <b>OMDb</b> API (IMDb-backed)."
+        ],
+        [
+          "mal",
+          "Use MyAnimeList",
+          "Fetch rating from <b>MyAnimeList</b>."
         ],
         [
           "lock",
