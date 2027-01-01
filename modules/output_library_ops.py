@@ -78,6 +78,8 @@ _DELETE_COLLECTIONS_ENABLED_WORD = "enabled"
 def _parse_delete_collections_less(raw_less):
     if raw_less in _EMPTY_OVERRIDE_VALUES:
         return None
+    if str(raw_less).strip().lower() == "all":
+        return "all"
     try:
         return int(raw_less)
     except Exception:
@@ -405,6 +407,7 @@ _TOP_LEVEL_SIMPLE_FIELDS = (
     "schedule",
     "auto_sort_hubs",
     "schedule_overlays",
+    "replace_overlaid_posters",
 )
 
 
@@ -446,6 +449,8 @@ def build_top_level_fields(top_group, library_type, lib_id):
                 value = parse_schedule(value)
             except ValueError:
                 pass  # Retain invalid imports so final validation can explain them.
+        if field == "replace_overlaid_posters" and isinstance(value, str) and "," in value:
+            value = value.split(",")
         if value not in (None, ""):
             result[field] = value
 
@@ -924,6 +929,10 @@ def build_library_settings(attr_group, library_type, lib_id):
     prioritize_bool = _coerce_bool(prioritize_raw)
     if prioritize_bool is not None:
         result["prioritize_assets"] = prioritize_bool
+
+    fallback = _coerce_bool(attr_group.get(_attr_key(library_type, lib_id, "allow_smart_fallback")))
+    if fallback is not None:
+        result["allow_smart_fallback"] = fallback
 
     return result
 

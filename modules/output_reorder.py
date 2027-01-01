@@ -24,6 +24,7 @@ _LIBRARY_KEY_ORDER = (
     "auto_sort_hubs",
     "remove_overlays",
     "reset_overlays",
+    "replace_overlaid_posters",
     "schedule_overlays",
     # 3. Template variables shared by every entry in the library
     "template_variables",

@@ -59,7 +59,8 @@ vi.mock('../../../static/local-js/modules/kometa/_updateRollup.js', () => ({
   syncUpdateButtonLabel: vi.fn()
 }))
 vi.mock('../../../static/local-js/modules/kometa/_runCommandSection.js', () => ({
-  hideRunCommandSectionUntilValidated: vi.fn()
+  hideRunCommandSectionUntilValidated: vi.fn(),
+  showRunCommandSectionAfterValidated: vi.fn()
 }))
 vi.mock('../../../static/local-js/modules/kometa/_headerBadges.js', () => ({
   syncFinalAccordionRollups: vi.fn()
@@ -518,7 +519,8 @@ describe('callUpdateKometa -- path 5: full update setup', () => {
       path: '/srv/kometa',
       install_mode: 'managed',
       force: true,
-      background: true
+      background: true,
+      accept_major_upgrade: false
     })
     await flush()
   })
@@ -868,5 +870,23 @@ describe('callUpdateKometa -- cleanupUI', () => {
     await vi.advanceTimersByTimeAsync(60000)
     const after = toastCalls.filter(c => c[1].includes('Still working')).length
     expect(after).toBe(before)
+  })
+})
+
+describe('callUpdateKometa -- major upgrade', () => {
+  afterEach(() => { delete window.QS_confirmAction })
+
+  const needsConfirmation = { success: false, needs_confirmation: true, local_version: '2.5.5', remote_version: '3.0.0' }
+
+  it.each([[false, 1], [true, 2]])('confirmed=%s posts %i time(s) and only accepts when confirmed', async (confirmed, posts) => {
+    installFixture()
+    window.QS_confirmAction = vi.fn(() => Promise.resolve(confirmed))
+    const replies = [needsConfirmation, { success: true }]
+    global.fetch = vi.fn(() => Promise.resolve(okJson(replies.shift())))
+    callUpdateKometa()
+    await vi.waitFor(() => expect(window.QS_confirmAction).toHaveBeenCalled())
+    await vi.waitFor(() => expect(global.fetch).toHaveBeenCalledTimes(posts))
+    const bodies = global.fetch.mock.calls.map(([, init]) => JSON.parse(init.body).accept_major_upgrade)
+    expect(bodies).toEqual(confirmed ? [false, true] : [false])
   })
 })

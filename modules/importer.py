@@ -360,6 +360,22 @@ def _build_attribute_sets(
     )
 
 
+def media_server_keys(config_data: dict) -> list[str]:
+    """Return the media server settings Quickstart cannot keep; importing them would retarget libraries to Plex."""
+    found = ["media_servers"] if "media_servers" in config_data else []
+    libraries = config_data.get("libraries")
+    if isinstance(libraries, dict):
+        for name, library in libraries.items():
+            if isinstance(library, dict):
+                found += [f"libraries.{name}.{key}" for key in ("server", "servers", "library_name", "plex") if key in library]
+    return found
+
+
+def media_server_refusal(keys: list[str]) -> str:
+    shown = ", ".join(keys[:5]) + (f" and {len(keys) - 5} more" if len(keys) > 5 else "")
+    return f"Nothing was imported. Quickstart supports one Plex server only, and this config uses settings it would lose: {shown}."
+
+
 def prepare_import_payload(
     config_data: dict,
     plex_movie_names: set[str],
@@ -454,7 +470,12 @@ def prepare_import_payload(
             # Top-level values
             for yaml_key, field_prefix in top_level_map.items():
                 if yaml_key in lib_cfg:
-                    libraries_data[f"{lib_id}-{field_prefix}"] = lib_cfg.get(yaml_key)
+                    value = lib_cfg.get(yaml_key)
+                    if yaml_key == "replace_overlaid_posters":
+                        # The select stores one string; "plex" is Kometa's alias for "server".
+                        sources = value if isinstance(value, list) else [value]
+                        value = ",".join("server" if source == "plex" else str(source) for source in sources)
+                    libraries_data[f"{lib_id}-{field_prefix}"] = value
                     report.add("imported", f"libraries.{lib_name}.{yaml_key}")
 
             # Library template variables

@@ -102,6 +102,8 @@ def _parse_library_file_entries(value):
         schedule = str(entry.get("schedule") or "").strip()
         if schedule:
             parsed_entry["schedule"] = schedule
+        if entry.get("asset_directory"):
+            parsed_entry["asset_directory"] = entry["asset_directory"]
         template_variables = entry.get("template_variables")
         if isinstance(template_variables, dict) and template_variables:
             parsed_entry["template_variables"] = template_variables
@@ -323,6 +325,8 @@ def _copy_library_file_entry_optional_fields(source, target, *, include_validate
     schedule = str(source.get("schedule") or "").strip()
     if schedule:
         target["schedule"] = schedule
+    if source.get("asset_directory"):
+        target["asset_directory"] = source["asset_directory"]
     template_variables = source.get("template_variables")
     if isinstance(template_variables, dict) and template_variables:
         target["template_variables"] = template_variables

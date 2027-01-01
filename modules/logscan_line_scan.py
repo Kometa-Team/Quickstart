@@ -45,6 +45,14 @@ from __future__ import annotations
 
 import re
 
+# Kometa 2.x wording first, then 3.0.
+MDBLIST_LIMIT_MESSAGES = (
+    "MDBList Error: API Limit Reached",
+    "MDBList Error: API Rate Limit Reached",
+    "MDBList Error: Daily API limit exceeded",
+    "MDBList Error: API rate limit reached",
+)
+
 
 def scan_content(analyzer, content):
     """Scan the log *content* for known error/warning patterns.
@@ -185,7 +193,7 @@ def scan_content(analyzer, content):
             mdblist_attr_errors.append(idx)
         elif "MdbList Error: Invalid API key" in line:
             mdblist_errors.append(idx)
-        elif "MDBList Error: API Limit Reached" in line or "MDBList Error: API Rate Limit Reached" in line:
+        elif any(text in line for text in MDBLIST_LIMIT_MESSAGES):
             mdblist_api_limit_errors.append(idx)
         elif "metadata attribute is required" in line:
             metadata_attribute_errors.append(idx)
@@ -205,7 +213,7 @@ def scan_content(analyzer, content):
             omdb_errors.append(idx)
         elif "OMDb Error: Request limit reached" in line:
             omdb_api_limit_errors.append(idx)
-        elif "Overlay Error: Poster already has an Overlay" in line:
+        elif "Overlay Error:" in line and "poster already has an overlay" in line.lower():
             overlay_apply_errors.append(idx)
         elif "| Overlay Error: Overlay Image not found" in line:
             overlay_image_missing.append(idx)

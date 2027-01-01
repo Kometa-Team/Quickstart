@@ -248,3 +248,28 @@ def _coerce_import_bool(value: Any) -> bool | None:
         if lowered in {"false", "no", "0", "off"}:
             return False
     return None
+
+
+def copy_file_entry_settings(entry, imported_entry, report, path, *, schedulable=True):
+    """Carry a file entry's own schedule and asset_directory through the import."""
+    if not isinstance(entry, dict):
+        return
+    for key in ("schedule", "asset_directory"):
+        value = entry.get(key)
+        if not value:
+            continue
+        if key == "schedule" and not schedulable:
+            report.add("unmapped", f"{path}.schedule", "Kometa does not schedule overlay files.")
+            continue
+        # A schedule list means the same as the comma form the editor holds.
+        imported_entry[key] = ", ".join(str(item) for item in value) if key == "schedule" and isinstance(value, list) else value
+        report.add("imported", f"{path}.{key}")
+
+
+def report_dropped_entry_settings(entry, report, path, *, repeated):
+    """Say what Quickstart cannot keep on a ``default`` entry."""
+    if repeated:
+        report.add("unmapped", f"{path}.default", "This default is listed more than once. Quickstart keeps one copy.")
+    for key in ("schedule", "asset_directory"):
+        if isinstance(entry, dict) and entry.get(key):
+            report.add("unmapped", f"{path}.{key}", f"Quickstart cannot keep {key} on a default entry.")

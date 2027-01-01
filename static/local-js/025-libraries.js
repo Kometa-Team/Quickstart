@@ -157,6 +157,16 @@ const dependencyHintConfigs = {
 let dependencyHintRefreshTimer = null
 let dependencyHintRequestToken = 0
 
+// Entry settings with no input of their own are held on the row so an edit does not drop them.
+function holdEntrySettings (row, entry, keys) {
+  const held = Object.fromEntries(keys.filter(key => entry[key]).map(key => [key, entry[key]]))
+  row.dataset.heldSettings = JSON.stringify(held)
+}
+
+function heldEntrySettings (row) {
+  return JSON.parse(row.dataset.heldSettings || '{}')
+}
+
 function normalizeMetadataFileEntry (entry) {
   if (!entry || typeof entry !== 'object') return null
   const type = String(entry.type || '').trim().toLowerCase()
@@ -167,6 +177,7 @@ function normalizeMetadataFileEntry (entry) {
   if (!type && !location) return null
   const normalized = { type, location }
   if (schedule) normalized.schedule = schedule
+  if (entry.asset_directory) normalized.asset_directory = entry.asset_directory
   if (templateVariables && typeof templateVariables === 'object' && !Array.isArray(templateVariables) && Object.keys(templateVariables).length) {
     normalized.template_variables = templateVariables
   }
@@ -1476,6 +1487,7 @@ function buildMetadataFileRow (entry = {}) {
   if (templateVariablesInput) {
     templateVariablesInput.value = formatOverlayFileTemplateVariables(entry.template_variables)
   }
+  holdEntrySettings(wrapper, entry, ['asset_directory'])
   if (entry.validated) {
     wrapper.dataset.metadataFileState = 'success'
     wrapper.dataset.metadataFileButtonState = 'success'
@@ -1737,6 +1749,7 @@ function syncMetadataFilesEditor (editor, emitEvents = true) {
     const templateVariables = parseOverlayFileTemplateVariables(templateVariablesInput?.value || '')
     setLibraryFileTemplateVariablesFeedback(row, 'metadata-file-template-variables', templateVariables.errors)
     return normalizeMetadataFileEntry({
+      ...heldEntrySettings(row),
       type,
       location,
       schedule,
@@ -1842,6 +1855,7 @@ function buildCollectionFileRow (entry = {}) {
   if (templateVariablesInput) {
     templateVariablesInput.value = formatOverlayFileTemplateVariables(entry.template_variables)
   }
+  holdEntrySettings(wrapper, entry, ['asset_directory'])
   if (entry.validated) {
     wrapper.dataset.collectionFileState = 'success'
     wrapper.dataset.collectionFileButtonState = 'success'
@@ -2100,6 +2114,7 @@ function syncCollectionFilesEditor (editor, emitEvents = true) {
     const templateVariables = parseOverlayFileTemplateVariables(templateVariablesInput?.value || '')
     setLibraryFileTemplateVariablesFeedback(row, 'collection-file-template-variables', templateVariables.errors)
     return normalizeMetadataFileEntry({
+      ...heldEntrySettings(row),
       type,
       location,
       schedule,
@@ -2465,6 +2480,7 @@ function buildOverlayFileRow (entry = {}) {
   if (templateVariablesInput) {
     templateVariablesInput.value = formatOverlayFileTemplateVariables(entry.template_variables)
   }
+  holdEntrySettings(wrapper, entry, ['asset_directory'])
   if (entry.validated) {
     wrapper.dataset.overlayFileState = 'success'
     wrapper.dataset.overlayFileButtonState = 'success'
@@ -2722,6 +2738,7 @@ function syncOverlayFilesEditor (editor, emitEvents = true) {
     const templateVariables = parseOverlayFileTemplateVariables(templateVariablesInput?.value || '')
     setOverlayFileTemplateVariablesFeedback(row, templateVariables.errors)
     return normalizeMetadataFileEntry({
+      ...heldEntrySettings(row),
       type,
       location,
       validated,

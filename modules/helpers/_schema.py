@@ -20,6 +20,7 @@ import requests
 
 from modules.helpers._constants import ALLOWED_EXTENSIONS, CONFIG_DIR, GITHUB_BASE_URL
 from modules.helpers._logging import ts_log
+from modules.helpers._version import get_branch
 
 JSON_SCHEMA_DIR = os.path.join(CONFIG_DIR, ".schema")
 os.makedirs(JSON_SCHEMA_DIR, exist_ok=True)
@@ -45,6 +46,7 @@ JSON_SCHEMA_SYNC_FILES = (
     ("builders/dynamic_collections.yml", "json-schema/builders/dynamic_collections.yml"),
     ("builders/imdb.yml", "json-schema/builders/imdb.yml"),
     ("builders/letterboxd.yml", "json-schema/builders/letterboxd.yml"),
+    ("builders/lidarr.yml", "json-schema/builders/lidarr.yml"),
     ("builders/mdblist.yml", "json-schema/builders/mdblist.yml"),
     ("builders/metadata.yml", "json-schema/builders/metadata.yml"),
     ("builders/myanimelist.yml", "json-schema/builders/myanimelist.yml"),
@@ -57,7 +59,6 @@ JSON_SCHEMA_SYNC_FILES = (
     ("builders/tautulli.yml", "json-schema/builders/tautulli.yml"),
     ("builders/tracearr.yml", "json-schema/builders/tracearr.yml"),
     ("builders/tmdb.yml", "json-schema/builders/tmdb.yml"),
-    ("builders/trakt.yml", "json-schema/builders/trakt.yml"),
     ("builders/tvdb.yml", "json-schema/builders/tvdb.yml"),
     ("config.yml.template", "config/config.yml.template"),
 )
@@ -100,8 +101,8 @@ def ensure_json_schema():
     """Ensure json-schema files exist and are up-to-date based on hash checks."""
     global _JSON_SCHEMA_LAST_REFRESH_AT
 
-    # branch = get_kometa_branch()
-    branch = "develop"
+    # Same rule as the Kometa update default, without its network check.
+    branch = "master" if get_branch() == "master" else "develop"
 
     if _schema_files_present() and _JSON_SCHEMA_LAST_REFRESH_AT <= 0:
         try:
