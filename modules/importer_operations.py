@@ -317,7 +317,7 @@ def handle_delete_collections_operation(
                         "Missing numeric value.",
                     )
                     continue
-                libraries_data[f"{lib_id}-attribute_{target}"] = int(raw_value)
+                libraries_data[f"{lib_id}-attribute_{target}"] = "all" if str(raw_value).strip().lower() == "all" else int(raw_value)
                 report.add("imported", f"libraries.{lib_name}.operations.{op_key}.{key}")
                 imported_any = True
             except Exception:

@@ -271,6 +271,72 @@
       ]
     },
     {
+      "prefix": "top_level_replace_overlaid_posters",
+      "type": "select",
+      "accordion": "miscellaneous",
+      "media_types": [
+        "movie",
+        "show"
+      ],
+      "title": "Replace Overlaid Posters",
+      "wiki": "https://kometa.wiki/en/latest/config/libraries/#replace-overlaid-posters",
+      "description": "Where to get a replacement when a poster already has Kometa overlays on it. Without this, Kometa logs an error and skips the item.",
+      "tooltip_variant": "info",
+      "container_class": "",
+      "yml_location": "top_level",
+      "options": [
+        [
+          "",
+          "Disabled / Not Set"
+        ],
+        [
+          "tmdb",
+          "TMDb"
+        ],
+        [
+          "server",
+          "Media server"
+        ],
+        [
+          "server,tmdb",
+          "Media server, then TMDb"
+        ],
+        [
+          "tmdb,server",
+          "TMDb, then media server"
+        ]
+      ]
+    },
+    {
+      "prefix": "allow_smart_fallback",
+      "type": "select",
+      "accordion": "miscellaneous",
+      "media_types": [
+        "movie",
+        "show"
+      ],
+      "title": "Allow Smart Fallback",
+      "wiki": "https://kometa.wiki/en/latest/config/settings/#allow-smart-fallback",
+      "description": "Allow smart filters and smart labels to become ordinary collections where the server cannot do them.",
+      "tooltip_variant": "info",
+      "container_class": "",
+      "yml_location": "library_settings",
+      "options": [
+        [
+          "",
+          "Use global setting"
+        ],
+        [
+          "true",
+          "Allow"
+        ],
+        [
+          "false",
+          "Skip those collections"
+        ]
+      ]
+    },
+    {
       "prefix": "top_level_remove_overlays",
       "type": "boolean_toggle",
       "accordion": "overlays",
@@ -323,6 +389,10 @@
         [
           "tmdb",
           "TMDb"
+        ],
+        [
+          "server",
+          "Media server"
         ],
         [
           "plex",
@@ -459,7 +529,8 @@
       "number_input": {
         "key": "delete_collections_less",
         "label": "Less Than (item count)",
-        "tooltip": "Only collections with <strong>fewer than this number of items</strong> will be deleted. Optional value which if undefined means collections will be deleted regardless of how many items they have.",
+        "allow_all": true,
+        "tooltip": "Enter a number, or <code>all</code>. Only collections with <strong>fewer than this number of items</strong> will be deleted. Optional value which if undefined means collections will be deleted regardless of how many items they have.",
         "min": 1
       },
       "tip": "Collections must match all attributes to be deleted.",
@@ -623,6 +694,11 @@
           "mal",
           "Use MyAnimeList",
           "Fetch rating from <b>MyAnimeList</b>."
+        ],
+        [
+          "tmdb",
+          "Use TMDb for Content Rating",
+          "Use the <b>TMDb</b> certification for your TMDb region."
         ],
         [
           "lock",
@@ -1641,6 +1717,10 @@
             "TVDb"
           ],
           [
+            "server",
+            "Media server"
+          ],
+          [
             "plex",
             "Plex"
           ],
@@ -1708,6 +1788,10 @@
             "TVDb"
           ],
           [
+            "server",
+            "Media server"
+          ],
+          [
             "plex",
             "Plex"
           ],
@@ -1758,6 +1842,10 @@
           [
             "tvdb",
             "TVDb"
+          ],
+          [
+            "server",
+            "Media server"
           ],
           [
             "plex",
@@ -1822,6 +1910,10 @@
             "TVDb"
           ],
           [
+            "server",
+            "Media server"
+          ],
+          [
             "plex",
             "Plex"
           ],
@@ -1880,6 +1972,10 @@
             "TVDb"
           ],
           [
+            "server",
+            "Media server"
+          ],
+          [
             "plex",
             "Plex"
           ],
@@ -1928,6 +2024,10 @@
           [
             "",
             "None"
+          ],
+          [
+            "server",
+            "Media server"
           ],
           [
             "plex",

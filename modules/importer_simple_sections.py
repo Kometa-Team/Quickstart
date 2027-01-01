@@ -203,6 +203,11 @@ def process_simple_sections(
     end-of-function unknown-key sweep but is handled separately by
     :mod:`modules.importer_playlists`; this function skips it explicitly.
     """
+    people_posters = config_data.get("people_posters")
+    if isinstance(people_posters, dict):
+        settings = dict(config_data.get("settings") or {})
+        settings.update({f"people_posters_{key}": value for key, value in people_posters.items() if value is not None})
+        config_data = {**config_data, "settings": settings}
     for section in SIMPLE_SECTIONS:
         if section not in config_data:
             continue
