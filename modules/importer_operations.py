@@ -104,6 +104,8 @@ def handle_mass_update_operation(
     custom_behavior = definition.get("custom_string_behavior") or "string"
     order: list[str] = []
     custom_values: list[Any] = []
+    if op_key.endswith("_remove_by_tag") and isinstance(op_value, str):
+        op_value = [tag.strip() for tag in op_value.split(",") if tag.strip()]
     items = _normalize_op_items(op_value)
 
     for idx, item in enumerate(items):
