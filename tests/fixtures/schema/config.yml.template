@@ -1,10 +1,11 @@
-# yaml-language-server: $schema=https://raw.githubusercontent.com/kometa-team/kometa/develop/json-schema/config-schema.json
+# yaml-language-server: $schema=https://raw.githubusercontent.com/kometa-team/kometa/nightly/json-schema/config-schema.json
 ## Do not remove the above line
 ## This file is a template remove the .template to use the file
 
-## Plex and TMDb are the two connections which are required for the script to run
+## TMDb and at least one media server (Plex, Jellyfin, Emby, or Silo) are required.
+## A Jellyfin, Emby, or Silo library can omit plex and set server to a media_servers entry.
 
-plex:                              # Can be individually specified per library as well; REQUIRED for the script to run
+plex:                              # Optional Plex block; use this, a library-level plex block, or a named media_servers entry
   url: http://192.168.1.12:32400   # Enter Plex URL (REQUIRED); this needs to point to your server, not app.plex.tv
   token:                           # Enter Plex Token (REQUIRED)
   timeout: 60
@@ -13,6 +14,17 @@ plex:                              # Can be individually specified per library a
   empty_trash: false
   optimize: false
   verify_ssl: true
+# media_servers:                   # Optional named servers. A library selects one with server.
+#   Shelf:
+#     type: silo                    # plex, silo, jellyfin, or emby
+#     url: http://192.168.1.12:8090 # Silo native API. Kometa appends /api/v2
+#     token:                        # Session token or API key
+#     profile_id:                   # Silo only. Use either profile_id or profile_name
+#     profile_name:                 # Silo only. Unique profile display name, matched without case sensitivity
+#     pace_requests: false          # Silo only. Enable 0.5-second request spacing to reduce 429 responses
+#     user:                         # Jellyfin or Emby user id. Omit to use the first administrator
+#     timeout: 60
+#     verify_ssl: true
 tmdb:
   apikey:                          # Enter TMDb API Key (REQUIRED)
   cache_expiration: 60
@@ -30,6 +42,10 @@ libraries:                         # This is called out once within the config.y
     overlay_files:
     - default: ribbon              # This is a file within Kometa's defaults folder
                                    # see the wiki for how to use local files, folders, URLs, or files from git
+# Films:                           # Example library on the named Silo server above
+#   server: Shelf
+#   collection_files:
+#   - default: basic
   TV Shows:
     remove_overlays: false         # Set this to true to remove all overlays
     collection_files:
@@ -88,6 +104,8 @@ settings:
   show_missing: true
   show_missing_assets: true
   save_report: false
+  # threading:
+  #   workers: 4
   tvdb_language: eng
   ignore_ids:
   ignore_imdb_ids:
@@ -109,17 +127,34 @@ webhooks:                          # Can be individually specified per library a
 tautulli:                          # Can be individually specified per library as well
   url: http://192.168.1.12:8181    # Enter Tautulli URL (Optional)
   apikey:                          # Enter Tautulli API Key (Optional)
+tracearr:                          # Can be individually specified per library as well
+  url: http://192.168.1.12:3019    # Enter Tracearr URL (Optional)
+  apikey:                          # Enter Tracearr Public API Key (Optional)
+  server_id:                       # Enter Tracearr Plex Server UUID when automatic matching is ambiguous (Optional)
 github:
   token:                           # Enter GitHub Personal Access Token (Optional)
+people_posters:
+  original_repo: Kometa-Team/People-Images-1500
+  transparent_repo: Kometa-Team/People-Images-transparent-1500
+  branch:                          # Leave blank for each repository's default branch
+  prune_days: 90                   # Delete cached People Posters unused for this many days (0 = never)
+  render_limit: 250                # Maximum People Posters generated per run (0 = no limit)
 omdb:
   apikey:                          # Enter OMDb API Key (Optional)
   cache_expiration: 60
 mdblist:
   apikey:                          # Enter MDBList API Key (Optional)
   cache_expiration: 60
+listrr:
+  apikey:                          # Listrr API key from the account profile (Optional)
 simkl:
-  user_token:                      # Enter SIMKL User Token (Optional)
+  refresh_token:                   # Enter SIMKL AUTH V2 refresh token (Optional)
                                    # Get one at https://utilities.kometa.wiki/simkl-oauth
+  force_refresh: false             # Set true to always refresh before SIMKL authentication (Optional)
+serializd:
+  email:                           # Enter Serializd account email (Optional)
+  password:                        # Enter Serializd account password (Optional)
+  timeout: 60
 notifiarr:
   apikey:                          # Enter Notifiarr API Key (Optional)
 gotify:
@@ -131,10 +166,6 @@ ntfy:
   topic:                           # Enter ntfy Topic (Optional)
 apprise:
   config:                          # Enter path or URL to Apprise config file (Optional)
-yamtrack:
-  url: http://192.168.1.12:8000    # Enter Yamtrack server URL (Optional)
-  username:                        # Enter Yamtrack username (Optional)
-  password:                        # Enter Yamtrack password (Optional)
 anidb:
   cache_expiration: 60
   language: en
@@ -174,18 +205,6 @@ sonarr:                            # Can be individually specified per library a
   sonarr_path:                     # This value is only needed in combination with the *_existing settings
   plex_path:                       # This value is only needed in combination with the *_existing settings
   ignore_cache: false
-trakt:
-  client_id:                       # Enter Trakt Client ID (Optional)
-  client_secret:                   # Enter Trakt Client Secret (Optional)
-  pin:
-  authorization:
-                                   # authorization section is autofilled by the script
-    access_token:
-    created_at:
-    expires_in:
-    refresh_token:
-    scope: public
-    token_type:
 mal:
   client_id:                       # Enter MyAnimeList Client ID (Optional)
   client_secret:                   # Enter MyAnimeList Client Secret (Optional)

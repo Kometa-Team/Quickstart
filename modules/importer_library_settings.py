@@ -71,8 +71,8 @@ def process_library_settings(
             imported_settings = imported_settings or imported
             continue
 
-        if key == "prioritize_assets" and not isinstance(value, (dict, list)):
-            imported = _handle_prioritize_assets(
+        if key in ("prioritize_assets", "allow_smart_fallback") and not isinstance(value, (dict, list)):
+            imported = _handle_bool_setting(
                 key,
                 value,
                 lib_id=lib_id,
@@ -123,7 +123,7 @@ def _handle_asset_directory(
     return False
 
 
-def _handle_prioritize_assets(
+def _handle_bool_setting(
     key: str,
     value: Any,
     *,
@@ -132,7 +132,7 @@ def _handle_prioritize_assets(
     libraries_data: dict[str, Any],
     report: ImportReport,
 ) -> bool:
-    """Coerce ``prioritize_assets`` to bool via the settings-specific rules.
+    """Coerce a boolean library setting via the settings-specific rules.
 
     Accepts native ``bool`` or ``"true"/"yes"/"1"/"false"/"no"/"0"``
     (case-insensitive, stripped).  Intentionally does NOT accept

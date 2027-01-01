@@ -104,6 +104,8 @@ def handle_mass_update_operation(
     custom_behavior = definition.get("custom_string_behavior") or "string"
     order: list[str] = []
     custom_values: list[Any] = []
+    if op_key.endswith("_remove_by_tag") and isinstance(op_value, str):
+        op_value = [tag.strip() for tag in op_value.split(",") if tag.strip()]
     items = _normalize_op_items(op_value)
 
     for idx, item in enumerate(items):
@@ -315,7 +317,7 @@ def handle_delete_collections_operation(
                         "Missing numeric value.",
                     )
                     continue
-                libraries_data[f"{lib_id}-attribute_{target}"] = int(raw_value)
+                libraries_data[f"{lib_id}-attribute_{target}"] = "all" if str(raw_value).strip().lower() == "all" else int(raw_value)
                 report.add("imported", f"libraries.{lib_name}.operations.{op_key}.{key}")
                 imported_any = True
             except Exception:

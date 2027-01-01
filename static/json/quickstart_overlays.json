@@ -4547,6 +4547,30 @@
             "default": true,
             "section": "included_items"
           },
+          "use_si": {
+            "label": "Use SI",
+            "input_type": "toggle",
+            "default": true,
+            "section": "included_items"
+          },
+          "use_st": {
+            "label": "Use ST",
+            "input_type": "toggle",
+            "default": true,
+            "section": "included_items"
+          },
+          "use_hy": {
+            "label": "Use HY",
+            "input_type": "toggle",
+            "default": true,
+            "section": "included_items"
+          },
+          "use_dz": {
+            "label": "Use DZ",
+            "input_type": "toggle",
+            "default": true,
+            "section": "included_items"
+          },
           "use_bm": {
             "label": "Use BM",
             "input_type": "toggle",
@@ -5619,6 +5643,30 @@
           },
           "use_vi": {
             "label": "Use VI",
+            "input_type": "toggle",
+            "default": true,
+            "section": "included_items"
+          },
+          "use_si": {
+            "label": "Use SI",
+            "input_type": "toggle",
+            "default": true,
+            "section": "included_items"
+          },
+          "use_st": {
+            "label": "Use ST",
+            "input_type": "toggle",
+            "default": true,
+            "section": "included_items"
+          },
+          "use_hy": {
+            "label": "Use HY",
+            "input_type": "toggle",
+            "default": true,
+            "section": "included_items"
+          },
+          "use_dz": {
+            "label": "Use DZ",
             "input_type": "toggle",
             "default": true,
             "section": "included_items"
