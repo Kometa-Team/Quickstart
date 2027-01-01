@@ -199,7 +199,7 @@ def annotate_yaml_with_report(raw_text: str, report_lines: list[str], binary: bo
             continue
 
         if indent < prev_indent:
-            list_counters = {k: v for k, v in list_counters.items() if k[1] < indent}
+            list_counters = {k: v for k, v in list_counters.items() if k[1] <= indent}
         prev_indent = indent
 
         content, _ = _split_inline_comment(stripped)
@@ -265,7 +265,7 @@ def annotate_yaml_with_report(raw_text: str, report_lines: list[str], binary: bo
         if status_path and status_path not in prefix_map and f"{status_path}.default" in prefix_map:
             status_path = f"{status_path}.default"
         flags = prefix_map.get(status_path) if status_path else None
-        if not flags and status_path and "[" in status_path:
+        if not flags and status_path and "[" in status_path and status_path not in status_map:
             normalized_path = re.sub(r"\[\d+\]", "", status_path)
             flags = prefix_map.get(normalized_path)
         if binary and status_path:

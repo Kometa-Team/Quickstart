@@ -26,6 +26,8 @@ from __future__ import annotations
 import json
 from typing import TYPE_CHECKING, Any
 
+from modules.importer_value_coercion import copy_file_entry_settings
+
 if TYPE_CHECKING:
     from modules.importer import ImportReport
 
@@ -86,6 +88,7 @@ def process_metadata_files(
                     "imported",
                     f"libraries.{lib_name}.metadata_files[{idx}].template_variables",
                 )
+        copy_file_entry_settings(entry, imported_entry, report, f"libraries.{lib_name}.metadata_files[{idx}]")
         imported_metadata_files.append(imported_entry)
         report.add(
             "imported",

@@ -40,6 +40,8 @@ import json
 from typing import TYPE_CHECKING, Any
 
 from modules.importer_library_types import _resolve_collection_id
+from modules.importer_value_coercion import copy_file_entry_settings, report_dropped_entry_settings
+
 from modules.importer_value_coercion import (
     _collect_dynamic_child_field_specs,
     _collect_template_keys,
@@ -139,6 +141,7 @@ def _process_single_collection_entry(
                 "imported",
                 f"libraries.{lib_name}.collection_files[{idx}].template_variables",
             )
+        copy_file_entry_settings(entry, imported_entry, report, f"libraries.{lib_name}.collection_files[{idx}]")
         imported_collection_files.append(imported_entry)
         report.add(
             "imported",
@@ -164,11 +167,14 @@ def _process_single_collection_entry(
         )
         return
 
+    repeated = bool(libraries_data.get(f"{lib_id}-{collection_id}"))
     libraries_data[f"{lib_id}-{collection_id}"] = True
     report.add(
         "imported",
         f"libraries.{lib_name}.collection_files[{idx}].default",
     )
+    # After the "imported" line, so a dropped setting wins.
+    report_dropped_entry_settings(entry, report, f"libraries.{lib_name}.collection_files[{idx}]", repeated=repeated)
 
     if isinstance(template_values, dict):
         _apply_collection_template_variables(
