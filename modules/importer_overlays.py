@@ -218,13 +218,15 @@ def _process_single_overlay_entry(
     # -- Radio-group vs. plain-flag emission.
     radio_info = overlay_radio.get(overlay_id)
     entry_key = f"{lib_id}-{builder_level}-{radio_info['group_name'] if radio_info else overlay_id}"
-    report_dropped_entry_settings(entry, report, f"libraries.{lib_name}.overlay_files[{idx}]", repeated=bool(libraries_data.get(entry_key)))
+    repeated = bool(libraries_data.get(entry_key))
     if radio_info:
         radio_key = f"{lib_id}-{builder_level}-{radio_info['group_name']}"
         libraries_data[radio_key] = radio_info.get("value")
     else:
         libraries_data[f"{lib_id}-{builder_level}-{overlay_id}"] = True
     report.add("imported", f"libraries.{lib_name}.overlay_files[{idx}].default")
+    # After the "imported" line, so a dropped setting wins.
+    report_dropped_entry_settings(entry, report, f"libraries.{lib_name}.overlay_files[{idx}]", repeated=repeated)
 
     if isinstance(template_values, dict):
         _apply_overlay_template_variables(

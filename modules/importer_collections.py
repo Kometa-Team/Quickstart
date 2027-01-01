@@ -167,12 +167,14 @@ def _process_single_collection_entry(
         )
         return
 
-    report_dropped_entry_settings(entry, report, f"libraries.{lib_name}.collection_files[{idx}]", repeated=bool(libraries_data.get(f"{lib_id}-{collection_id}")))
+    repeated = bool(libraries_data.get(f"{lib_id}-{collection_id}"))
     libraries_data[f"{lib_id}-{collection_id}"] = True
     report.add(
         "imported",
         f"libraries.{lib_name}.collection_files[{idx}].default",
     )
+    # After the "imported" line, so a dropped setting wins.
+    report_dropped_entry_settings(entry, report, f"libraries.{lib_name}.collection_files[{idx}]", repeated=repeated)
 
     if isinstance(template_values, dict):
         _apply_collection_template_variables(
