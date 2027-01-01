@@ -633,6 +633,14 @@ def check_kometa_update():
     )
 
 
+def _is_major_upgrade(local_version, remote_version):
+    try:
+        local_major, remote_major = (int(str(v).strip().lstrip("v").split(".")[0]) for v in (local_version, remote_version))
+    except ValueError:
+        return False
+    return remote_major > local_major
+
+
 @bp.route("/update-kometa", methods=["POST"])
 def update_kometa():
     import quickstart
@@ -696,6 +704,21 @@ def update_kometa():
         kometa_branch = branch_override or ("master" if qs_branch == "master" else "develop")
         force_update = helpers.booler(data.get("force", False))
         background = data.get("background") is True
+
+        # A new major version changes what a run does, so ask before replacing the install.
+        if not helpers.booler(data.get("accept_major_upgrade", False)) and (kometa_root / "kometa.py").exists():
+            local_version = helpers.get_kometa_local_version(kometa_root)
+            remote_version = helpers.get_kometa_remote_version(kometa_branch)
+            if _is_major_upgrade(local_version, remote_version):
+                return jsonify(
+                    {
+                        "success": False,
+                        "needs_confirmation": True,
+                        "local_version": local_version,
+                        "remote_version": remote_version,
+                        "log": [f"⚠️ Kometa {local_version} → {remote_version} is a major upgrade and needs confirmation."],
+                    }
+                )
 
         if background:
             active = get_active_background_job("kometa_update")
