@@ -52,5 +52,12 @@ jobs:
           mkdir -p config/kometa
           cp -r /tmp/kometa-defaults/defaults config/kometa/defaults
 
+      # The defaults contract test must validate against the schema from the same Kometa commit, not the pinned fixtures.
+      - name: Fetch the matching Kometa schema
+        run: |
+          git -C /tmp/kometa-defaults sparse-checkout add json-schema
+          mkdir -p config/.schema
+          cp /tmp/kometa-defaults/json-schema/collection-schema.json config/.schema/
+
       - name: Run Tests
         run: python -m pytest
