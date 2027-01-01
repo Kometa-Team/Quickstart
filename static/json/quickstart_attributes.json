@@ -549,6 +549,21 @@
           "Fetch genres from <b>MyAnimeList</b> (MAL), including <b>Explicit Genres, Themes and Demographics</b>."
         ],
         [
+          "serializd",
+          "Use Serializd",
+          "Fetch genres from <b>Serializd</b>. Shows only."
+        ],
+        [
+          "serializd_nanogenres",
+          "Use Serializd Nanogenres",
+          "Fetch nanogenres from <b>Serializd</b>. Shows only."
+        ],
+        [
+          "serializd_all",
+          "Use Serializd (All)",
+          "Fetch genres and nanogenres from <b>Serializd</b>. Shows only."
+        ],
+        [
           "lock",
           "Lock all Genre Field",
           "Prevent genre field from being modified after this operation."
@@ -625,6 +640,21 @@
           "Fetch rating from <b>MyAnimeList</b>."
         ],
         [
+          "tmdb",
+          "Use TMDb",
+          "Fetch the certification for your TMDb region from <b>TMDb</b>."
+        ],
+        [
+          "mdb_age_rating",
+          "Use MDBList Age Rating",
+          "Fetch the age rating from <b>MDBList</b>."
+        ],
+        [
+          "mdb_age_rating0",
+          "Use MDBList Age Rating (Zero Padded)",
+          "Fetch the zero-padded age rating from <b>MDBList</b>."
+        ],
+        [
           "lock",
           "Lock Content Rating Field",
           "Prevent content rating from being modified after this operation."
@@ -689,6 +719,11 @@
           "mal_japanese",
           "Use MyAnimeList Japanese",
           "Use the <b>Japanese title</b> from MAL."
+        ],
+        [
+          "tmdb",
+          "Use TMDb",
+          "Fetch the original title from <b>TMDb</b>."
         ],
         [
           "lock",
@@ -823,6 +858,36 @@
           "Fetch the originally available date from <b>MyAnimeList</b>."
         ],
         [
+          "tmdb_premiere",
+          "Use TMDb Premiere Release",
+          "Fetch the <b>Premiere</b> release date from <b>TMDb</b>."
+        ],
+        [
+          "tmdb_theatrical",
+          "Use TMDb Theatrical Release",
+          "Fetch the <b>Theatrical</b> release date from <b>TMDb</b>."
+        ],
+        [
+          "tmdb_theatricallimited",
+          "Use TMDb Theatrical Limited Release",
+          "Fetch the <b>Theatrical Limited</b> release date from <b>TMDb</b>."
+        ],
+        [
+          "tmdb_digital",
+          "Use TMDb Digital Release",
+          "Fetch the <b>Digital</b> release date from <b>TMDb</b>."
+        ],
+        [
+          "tmdb_physical",
+          "Use TMDb Physical Release",
+          "Fetch the <b>Physical</b> release date from <b>TMDb</b>."
+        ],
+        [
+          "tmdb_tv",
+          "Use TMDb TV Release",
+          "Fetch the <b>TV</b> release date from <b>TMDb</b>."
+        ],
+        [
           "lock",
           "Lock Date Field",
           "Prevent the originally available date from being modified after this operation."
@@ -897,6 +962,36 @@
           "mal",
           "Use MyAnimeList",
           "Fetch the originally available date from <b>MyAnimeList</b>."
+        ],
+        [
+          "tmdb_premiere",
+          "Use TMDb Premiere Release",
+          "Fetch the <b>Premiere</b> release date from <b>TMDb</b>."
+        ],
+        [
+          "tmdb_theatrical",
+          "Use TMDb Theatrical Release",
+          "Fetch the <b>Theatrical</b> release date from <b>TMDb</b>."
+        ],
+        [
+          "tmdb_theatricallimited",
+          "Use TMDb Theatrical Limited Release",
+          "Fetch the <b>Theatrical Limited</b> release date from <b>TMDb</b>."
+        ],
+        [
+          "tmdb_digital",
+          "Use TMDb Digital Release",
+          "Fetch the <b>Digital</b> release date from <b>TMDb</b>."
+        ],
+        [
+          "tmdb_physical",
+          "Use TMDb Physical Release",
+          "Fetch the <b>Physical</b> release date from <b>TMDb</b>."
+        ],
+        [
+          "tmdb_tv",
+          "Use TMDb TV Release",
+          "Fetch the <b>TV</b> release date from <b>TMDb</b>."
         ],
         [
           "lock",
@@ -1060,6 +1155,31 @@
           "Use <b>TMDb rating</b> directly."
         ],
         [
+          "flicklist_user",
+          "Use FlickList User",
+          "Use your <b>FlickList</b> rating."
+        ],
+        [
+          "wetrakr_user",
+          "Use WeTrakr User",
+          "Use your <b>WeTrakr</b> rating."
+        ],
+        [
+          "serializd",
+          "Use Serializd",
+          "Use the <b>Serializd</b> rating."
+        ],
+        [
+          "random",
+          "Use Random Rating",
+          "Set a random rating."
+        ],
+        [
+          "clear",
+          "Clear Rating",
+          "Clear the rating stored on the server."
+        ],
+        [
           "lock",
           "Lock Rating Field",
           "Prevent rating field from being modified."
@@ -1219,6 +1339,31 @@
           "tmdb",
           "Use TMDb Rating",
           "Use <b>TMDb rating</b> directly."
+        ],
+        [
+          "flicklist_user",
+          "Use FlickList User",
+          "Use your <b>FlickList</b> rating."
+        ],
+        [
+          "wetrakr_user",
+          "Use WeTrakr User",
+          "Use your <b>WeTrakr</b> rating."
+        ],
+        [
+          "serializd",
+          "Use Serializd",
+          "Use the <b>Serializd</b> rating."
+        ],
+        [
+          "random",
+          "Use Random Rating",
+          "Set a random rating."
+        ],
+        [
+          "clear",
+          "Clear Rating",
+          "Clear the rating stored on the server."
         ],
         [
           "lock",
@@ -1382,6 +1527,31 @@
           "Use <b>TMDb rating</b> directly."
         ],
         [
+          "flicklist_user",
+          "Use FlickList User",
+          "Use your <b>FlickList</b> rating."
+        ],
+        [
+          "wetrakr_user",
+          "Use WeTrakr User",
+          "Use your <b>WeTrakr</b> rating."
+        ],
+        [
+          "serializd",
+          "Use Serializd",
+          "Use the <b>Serializd</b> rating."
+        ],
+        [
+          "random",
+          "Use Random Rating",
+          "Set a random rating."
+        ],
+        [
+          "clear",
+          "Clear Rating",
+          "Clear the rating stored on the server."
+        ],
+        [
           "lock",
           "Lock Rating Field",
           "Prevent rating field from being modified."
@@ -1445,6 +1615,26 @@
           "tmdb",
           "Use TMDb Rating",
           "Use <b>TMDb rating</b> directly."
+        ],
+        [
+          "serializd_user",
+          "Use Serializd User",
+          "Use your <b>Serializd</b> rating."
+        ],
+        [
+          "serializd",
+          "Use Serializd",
+          "Use the <b>Serializd</b> rating."
+        ],
+        [
+          "random",
+          "Use Random Rating",
+          "Set a random rating."
+        ],
+        [
+          "clear",
+          "Clear Rating",
+          "Clear the rating stored on the server."
         ],
         [
           "lock",
@@ -1512,6 +1702,26 @@
           "Use <b>TMDb rating</b> directly."
         ],
         [
+          "serializd_user",
+          "Use Serializd User",
+          "Use your <b>Serializd</b> rating."
+        ],
+        [
+          "serializd",
+          "Use Serializd",
+          "Use the <b>Serializd</b> rating."
+        ],
+        [
+          "random",
+          "Use Random Rating",
+          "Set a random rating."
+        ],
+        [
+          "clear",
+          "Clear Rating",
+          "Clear the rating stored on the server."
+        ],
+        [
           "lock",
           "Lock Rating Field",
           "Prevent rating field from being modified."
@@ -1575,6 +1785,26 @@
           "tmdb",
           "Use TMDb Rating",
           "Use <b>TMDb rating</b> directly."
+        ],
+        [
+          "serializd_user",
+          "Use Serializd User",
+          "Use your <b>Serializd</b> rating."
+        ],
+        [
+          "serializd",
+          "Use Serializd",
+          "Use the <b>Serializd</b> rating."
+        ],
+        [
+          "random",
+          "Use Random Rating",
+          "Set a random rating."
+        ],
+        [
+          "clear",
+          "Clear Rating",
+          "Clear the rating stored on the server."
         ],
         [
           "lock",

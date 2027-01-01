@@ -34,6 +34,7 @@ Return convention (unchanged from the closures):
 from __future__ import annotations
 
 import json
+import re
 from typing import TYPE_CHECKING, Any
 
 from modules import helpers
@@ -45,6 +46,22 @@ if TYPE_CHECKING:
 def _encode_json(values: list) -> str:
     """Compact JSON encoder used by the operation handlers."""
     return json.dumps(values, ensure_ascii=True)
+
+
+# Source names are lower case with underscores; genre and rating literals are not.
+_UNLISTED_SOURCE = re.compile(r"[a-z]+(?:_[a-z0-9]+)+")
+_NO_OPERATION_SCHEDULE = "Quickstart cannot keep an operation schedule, so this operation would run every time."
+
+
+def _report_operation_schedules(value: Any, path: str, report: ImportReport) -> None:
+    """Report every ``schedule`` nested in a ``mass_metadata_update`` block."""
+    if not isinstance(value, dict):
+        return
+    for key, child in value.items():
+        if key == "schedule":
+            report.add("unmapped", f"{path}.schedule", _NO_OPERATION_SCHEDULE)
+        elif key != "mappings":
+            _report_operation_schedules(child, f"{path}.{key}", report)
 
 
 def _clean_custom_value(value: Any) -> Any | None:
@@ -133,7 +150,8 @@ def handle_mass_update_operation(
         text = str(item).strip()
         if not text:
             continue
-        if text in sources:
+        # A source Quickstart does not list keeps its place in the priority order, untouched.
+        if text in sources or (has_custom and _UNLISTED_SOURCE.fullmatch(text)):
             if text not in order:
                 order.append(text)
             libraries_data[f"{lib_id}-attribute_{op_key}_{text}"] = True
@@ -659,6 +677,8 @@ def handle_mass_metadata_update_operation(
         if imported:
             report.add("imported", f"libraries.{lib_name}.operations.{op_key}.backup")
 
+    _report_operation_schedules(op_value, f"libraries.{lib_name}.operations.{op_key}", report)
+
     known_keys = set(_MASS_METADATA_DIRECT_ALIASES) | {"genre", "content_rating", "labels", "collections", "ratings", "backup"} | set(_MASS_METADATA_IMAGE_ALIASES)
     for key in op_value:
         if str(key) not in known_keys and str(key) != "schedule":
@@ -715,6 +735,9 @@ def process_operations_block(
 
     imported_ops = False
     for key, value in operations.items():
+        if key == "schedule":
+            report.add("unmapped", f"libraries.{lib_name}.operations.{key}", _NO_OPERATION_SCHEDULE)
+            continue
         if key == "unused_assets_report":
             base = f"{lib_id}-attribute_unused_assets_report"
             path = f"libraries.{lib_name}.operations.{key}"
