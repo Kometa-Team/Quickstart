@@ -152,3 +152,19 @@ def test_nightly_branch_warning_is_counted_as_update_guidance():
 
     assert counts["update_nightly_branch"] == 1
     assert counts["update_version"] == 1
+
+
+def test_kometa3_wording_is_still_counted():
+    from modules.logscan_line_scan import scan_content
+
+    analyzer = _FakeAnalyzer()
+    analyzer.server_versions = []
+    buckets = scan_content(
+        analyzer,
+        "Overlay Error: This item's poster already has an Overlay. Choose a poster without overlays for it.\n"
+        "MDBList Error: Daily API limit exceeded. Wait for the daily quota to reset.\n"
+        "MDBList Error: API rate limit reached (HTTP 429). Wait before retrying.\n",
+    )
+
+    assert buckets["overlay_apply_errors"] == [1]
+    assert buckets["mdblist_api_limit_errors"] == [2, 3]
