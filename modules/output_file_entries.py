@@ -61,6 +61,8 @@ def _parse_config_file_block_entries(raw_value, *, allow_schedule=False, allow_t
             schedule = str(entry.get("schedule") or "").strip()
             if schedule:
                 normalized_entry["schedule"] = schedule
+        if entry.get("asset_directory"):
+            normalized_entry["asset_directory"] = entry["asset_directory"]
         if allow_template_variables:
             template_variables = entry.get("template_variables")
             if isinstance(template_variables, dict) and template_variables:

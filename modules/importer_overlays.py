@@ -39,6 +39,8 @@ import json
 from typing import TYPE_CHECKING, Any
 
 from modules.importer_library_types import _resolve_overlay_id
+from modules.importer_value_coercion import copy_file_entry_settings, report_dropped_entry_settings
+
 from modules.importer_value_coercion import (
     _collect_overlay_source_override_keys,
     _collect_template_keys,
@@ -157,6 +159,7 @@ def _process_single_overlay_entry(
                 "imported",
                 f"libraries.{lib_name}.overlay_files[{idx}].template_variables",
             )
+        copy_file_entry_settings(entry, imported_entry, report, f"libraries.{lib_name}.overlay_files[{idx}]", schedulable=False)
         imported_overlay_files.append(imported_entry)
         report.add(
             "imported",
@@ -214,6 +217,8 @@ def _process_single_overlay_entry(
 
     # -- Radio-group vs. plain-flag emission.
     radio_info = overlay_radio.get(overlay_id)
+    entry_key = f"{lib_id}-{builder_level}-{radio_info['group_name'] if radio_info else overlay_id}"
+    report_dropped_entry_settings(entry, report, f"libraries.{lib_name}.overlay_files[{idx}]", repeated=bool(libraries_data.get(entry_key)))
     if radio_info:
         radio_key = f"{lib_id}-{builder_level}-{radio_info['group_name']}"
         libraries_data[radio_key] = radio_info.get("value")
