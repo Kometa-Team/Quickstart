@@ -459,7 +459,7 @@ def build_top_level_fields(top_group, library_type, lib_id):
 
     reset_overlays = top_group.get(_top_level_key(library_type, lib_id, "reset_overlays"))
     if reset_overlays not in (None, "None", ""):
-        result["reset_overlays"] = reset_overlays
+        result["reset_overlays"] = reset_overlays.split(",") if isinstance(reset_overlays, str) and "," in reset_overlays else reset_overlays
 
     return result
 

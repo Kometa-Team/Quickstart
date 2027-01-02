@@ -46,3 +46,17 @@ def test_settings_page_offers_new_settings(client):
 
     assert 'name="allow_smart_fallback"' in html
     assert html.index("people_posters_render_limit") > html.index('name="custom_repo"')
+
+
+def test_imported_source_list_and_decimal_rating_survive_a_page_save(app):
+    from modules import helpers, persistence
+
+    config = {"libraries": {"Movies": {"reset_overlays": ["plex", "tmdb"], "operations": {"mass_audience_rating_update": ["imdb", 7.5]}}}}
+    payload, _report = importer.prepare_import_payload(config, {"Movies"}, set())
+    # A page save sends the stored library values back through the form cleaner.
+    with app.test_request_context("/step/025-libraries"):
+        libraries = helpers.build_config_dict("libraries", persistence.clean_form_data(payload["libraries"]["libraries"]))["libraries"]
+
+    library_id = next(key.removesuffix("-library").removeprefix("mov-library_") for key in libraries if key.endswith("-library"))
+    assert output_library_ops.build_top_level_fields(libraries, "mov", library_id)["reset_overlays"] == ["server", "tmdb"]
+    assert output_library_ops.build_mass_metadata_update_operation(libraries, "mov", library_id)["ratings"]["audience"] == ["imdb", 7.5]
