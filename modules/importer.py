@@ -471,7 +471,7 @@ def prepare_import_payload(
             for yaml_key, field_prefix in top_level_map.items():
                 if yaml_key in lib_cfg:
                     value = lib_cfg.get(yaml_key)
-                    if yaml_key == "replace_overlaid_posters":
+                    if yaml_key in ("reset_overlays", "replace_overlaid_posters") and value is not None:
                         # The select stores one string; "plex" is Kometa's alias for "server".
                         sources = value if isinstance(value, list) else [value]
                         value = ",".join("server" if source == "plex" else str(source) for source in sources)

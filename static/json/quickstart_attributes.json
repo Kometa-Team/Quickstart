@@ -395,6 +395,14 @@
           "Media server"
         ],
         [
+          "server,tmdb",
+          "Media server, then TMDb"
+        ],
+        [
+          "tmdb,server",
+          "TMDb, then media server"
+        ],
+        [
           "plex",
           "Plex"
         ]
